@@ -26,8 +26,8 @@
   "python": "3.12.14",
   "torch": "2.14.1+cu130",
   "ultralytics": "8.4.175",
-  "start_time": "2026-12-07T12:33:47",
-  "end_time": "2026-12-07T12:43:33",
-  "duration_min": 9.8,
+  "start_time": "2026-12-08T12:01:16",
+  "end_time": "2026-12-08T12:10:59",
+  "duration_min": 9.7,
   "test_bridge_used": false
 }

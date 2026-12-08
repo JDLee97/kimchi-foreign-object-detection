@@ -22,12 +22,12 @@
   "optimizer": "auto",
   "lr0": 0.01,
   "gpu": "NVIDIA GeForce RTX 3060",
-  "peak_gpu_memory_gb": 2.34,
-  "python": "3.14.4",
+  "peak_gpu_memory_gb": 2.31,
+  "python": "3.12.14",
   "torch": "2.14.1+cu130",
   "ultralytics": "8.4.175",
-  "start_time": "2026-10-19T11:14:04",
-  "end_time": "2026-10-19T11:22:51",
-  "duration_min": 8.8,
+  "start_time": "2026-12-08T12:14:29",
+  "end_time": "2026-12-08T12:22:59",
+  "duration_min": 8.5,
   "test_bridge_used": false
 }
