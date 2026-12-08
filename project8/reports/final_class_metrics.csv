@@ -1,0 +1,8 @@
+﻿class_id,class_name,precision,recall,map50,map50_95
+0,leaf_paper,0.3522,0.8571,0.794,0.69
+1,plastic_stone_metal,0.9087,0.6906,0.7917,0.6451
+2,branch,0.9046,0.8475,0.9438,0.8223
+3,insect,0.2564,1.0,0.535,0.4501
+4,rubber_glove_unused,N/A,N/A,N/A,N/A
+5,disease_browning,0.3673,0.0435,0.1033,0.054
+6,green_onion_pepper,0.9497,0.9865,0.9932,0.9001
