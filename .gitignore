@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+backend/db.sqlite3*
+backend/media/
+ai-server/models/*.pt
