@@ -29,11 +29,11 @@
 | `API-05` | `POST /api/auth/logout/` | 헤더 / `FR-C-02` | `AllowAny` + `refresh` 쿠키 + CSRF | `token_blacklist`(C), `app_user`(U: `logout_time`) |
 | `API-06` | `GET /api/users/` | `S04` / `FR-A-01` | `IsAuthenticated`, `IsActiveAccount`, `IsAdminRole` | `app_user`(R) |
 | `API-07` | `PATCH /api/users/{id}/` | `S04` / `FR-A-01,02` | `IsAuthenticated`, `IsActiveAccount`, `IsAdminRole` | `app_user`(R, U) |
-| `API-08` | `POST /api/inspections/` | `S03` / `FR-O-01,02` | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` | `ai_model`(R), `job`(C/R/U), `event`(C), `detection`(C) |
+| `API-08` | `POST /api/inspections/` | `S03` / `FR-O-01,02` | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` | `ai_model`(R), `device`(R), `job`(C/R/U), `event`(C), `detection`(C) |
 | `API-09` | `GET /api/inspections/{id}/` | `S03` / `FR-O-02,03,05` | `IsOperator` + **소유자** (타인 `404`) | `job`(R/U*), `event`(R), `detection`(R) |
 | `API-10` | `GET /api/inspections/current/` | `S03` / `FR-O-02` | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` | `job`(R/U*), `event`(R), `detection`(R) |
 | `API-11` | `GET /api/inspections/today/` | `S06` / `FR-O-06` | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` | `job`(R/U*), `event`(R) |
-| `API-12` | `POST /api/inspections/{id}/retry/` | `S03` / `FR-O-05` | `IsOperator` + **소유자** (타인 `404`) | `ai_model`(R), `job`(C/R/U), `event`(C), `detection`(C) |
+| `API-12` | `POST /api/inspections/{id}/retry/` | `S03` / `FR-O-05` | `IsOperator` + **소유자** (타인 `404`) | `ai_model`(R), `device`(R), `job`(C/R/U), `event`(C), `detection`(C) |
 | `API-13` | `POST /predict` | 내부 / `FR-O-02,04` | `127.0.0.1` + `X-Service-Key` | FastAPI 추론 전용 (DB 미접근) |
 | `API-14` | `GET /health` | 내부 / `FR-O-02` | `127.0.0.1` | FastAPI 상태 확인 |
 | `API-15` | `GET /api/inspections/{id}/image/` | `S03` / `FR-O-03` | `IsOperator` + **소유자** (타인 `404`) | `job`(R), `media/` 바이너리 |
@@ -150,8 +150,8 @@
 | 권한 (인증) | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` |
 | Request | `multipart/form-data`: `image`(JPEG·PNG, ≤10MB, 32~8000px, Pillow 내용 검증), `request_id`(≤64자) |
 | 처리 방식 | 단일 요청 안에서 Job 저장 → FastAPI 호출 → 결과 저장까지 완료 후 응답 *(추후 비동기 방식으로 전환 예정)* |
-| 처리 순서 | ① 파일 검증·SHA-256·중복 확인 → ② **[트랜잭션 1]** 활성 `ai_model` 고정·파일 저장·Job `PROCESSING` commit → ③ **[트랜잭션 밖]** `API-13` 호출(timeout 30초) → ④ **[트랜잭션 2]** 응답 검증·판정·`Event`+`Detection`+`Job SUCCESS` 원자적 저장 |
-| 저장·참조 모델 | `inspections.AiModel`(R), `InspectionJob`(C/U), `InferenceEvent`(C), `DetectionResult`(C) |
+| 처리 순서 | ① 파일 검증·SHA-256·중복 확인 → ② **[트랜잭션 1]** 활성 `ai_model` 고정·기본 장치 `web-upload` 확인(`is_active`)·파일 저장·Job `PROCESSING`(`source_mode='PHOTO'`, `device_id`) commit → ③ **[트랜잭션 밖]** `API-13` 호출(timeout 30초) → ④ **[트랜잭션 2]** 응답 검증·판정·`Event`+`Detection`+`Job SUCCESS` 원자적 저장 |
+| 저장·참조 모델 | `inspections.AiModel`(R), `Device`(R), `InspectionJob`(C/U), `InferenceEvent`(C), `DetectionResult`(C) |
 | Response | `API-09`와 동일 형식 (`status: SUCCESS`, `result` 포함) / AI 실패 시 2.2절 |
 | 성공 / 실패 | 성공 `201`(신규), `200`(동일 재전송) / 실패 `400`, `401`, `403`, `409 REQUEST_CONFLICT`, `503`, `504` |
 | 검증 | `V09` 형식 오류 `400`, `V10` 정상 `201`·BBox, `V11` 재전송 `200`/충돌 `409`, `V13~16`·`V19`·`V26`·`V27` |
@@ -225,8 +225,8 @@
 | 권한 (인증) | `IsAuthenticated`, `IsActiveAccount`, `IsOperator` + **소유자** (타인 `404`) |
 | Request | `{"request_id": "req-002"}` (새 고유값) |
 | 처리 방식 | 단일 요청 안에서 새 Job 생성 → FastAPI 호출 → 결과 저장까지 완료 후 응답 *(추후 비동기 방식으로 전환 예정)* |
-| 처리 순서 | ① 원 Job `FAILED` 확인 → ② 원 `input_ref`·`image_hash` 복사 + 활성 모델 + `retry_of_job_id` 연결해 새 Job commit → ③ `API-08`과 동일 추론·검증·저장 |
-| 저장·참조 모델 | `inspections.AiModel`(R), `InspectionJob`(C/R/U), `InferenceEvent`(C), `DetectionResult`(C) |
+| 처리 순서 | ① 원 Job `FAILED` 확인 → ② 원 `input_ref`·`image_hash`·`device_id`·`source_mode` 복사 + 활성 모델 + `retry_of_job_id` 연결해 새 Job commit → ③ `API-08`과 동일 추론·검증·저장 |
+| 저장·참조 모델 | `inspections.AiModel`(R), `Device`(R), `InspectionJob`(C/R/U), `InferenceEvent`(C), `DetectionResult`(C) |
 | Response | `API-09` 동일 형식 (`retry_of_job_id` 포함) / AI 실패 시 2.2절 |
 | 성공 / 실패 | 성공 `201`(신규), `200`(동일 재전송) / 실패 `401`, `403`, `404`, `409 JOB_NOT_FAILED`·`REQUEST_CONFLICT`, `503`, `504` |
 | 검증 | `V17` 새 Job 생성·`retry_of_job_id` 연결·동일 해시, `V18` `SUCCESS` Job 재검사 시 `409` |
@@ -309,6 +309,7 @@
 | 항목 (Item) | 기준 (Rule) |
 | --- | --- |
 | JWT·CSRF | `Authorization: Bearer <access>`(15분, JS 메모리), `refresh`(7일, `HttpOnly·Secure·SameSite=Lax` 쿠키). `API-04`·`05`는 `csrf_protect` + `X-CSRFToken` 필수(`ensure_csrf_cookie`로 발급) |
+| 장치(카메라) 인증 | 카메라는 사람처럼 JWT 로그인을 하지 않고 `device_code` + 장치 인증키로 인증할 예정(`03` 2.7절, DB에는 키 해시만 저장). 카메라 전송 접수 API는 카메라 Job의 `user_id` 처리 방식이 정해진 뒤 추가하며, 현재 접수는 웹 업로드(`API-08`, 기본 장치 `web-upload`)만 사용 |
 | 내부 AI 인증 | `API-13`·`14`는 `127.0.0.1` 바인딩 + `X-Service-Key` 헤더 검증 (`AI_SERVER_URL`, `AI_SERVICE_KEY` 환경 변수 주입) |
 | 서버 권한 순서 | ① 로그인(`IsAuthenticated`) → ② 계정 활성(`IsActiveAccount`) → ③ 역할(`IsOperator` / `IsAdminRole`) → ④ 소유권(`filter(user=request.user)`, 타인 `404`) |
 | 구현 주의사항 | `SIMPLE_JWT["CHECK_USER_IS_ACTIVE"]=False`로 두고 `IsActiveAccount`가 `403 ACCOUNT_INACTIVE` 차단. `authenticate()`·`TokenObtainPairView`·`IsAdminUser` 미사용. 모든 View에 권한 클래스 명시 |

@@ -29,7 +29,7 @@ warehouse/
 | 파일 이름 | 실행 번호(`pipeline_run.id`)를 파일 이름에 붙여 실행별 파일을 구분. 이번 실행이 추가한 파일 경로를 `pipeline_run.bronze_path`·`silver_path`에 기록 |
 | 실패 시 처리 | 이번 실행이 추가한 파일만 삭제하고 `pipeline_run.status=FAILED` + `error_message`·`duration_ms` 기록. 이전 실행 파일은 건드리지 않으며, 다음 실행이 같은 구간을 다시 적재 |
 | Bronze 직렬화 | `DjangoJSONEncoder` 사용, 한 줄 = `schema_version`, `source_table`, `source_pk`, `extracted_at`(UTC ISO), `pipeline_run_id`, `payload`. JSON 컬럼은 이중 문자열화 없이 값 그대로 저장 |
-| 제외 대상 | `app_user`(개인정보 보호), `ai_model.artifact_ref`(서버 내부 경로), 원본 사진 파일(경로 `input_ref`만 기록), 토큰·비밀번호 |
+| 제외 대상 | `app_user`(개인정보 보호), `device`(장치 인증키 해시 보호, 장치 구분은 `inspection_job.device_id`로 전달), `ai_model.artifact_ref`(서버 내부 경로), 원본 사진 파일(경로 `input_ref`만 기록), 토큰·비밀번호 |
 | 버전 관리 | `warehouse/`는 `.gitignore` 대상 |
 
 ---
@@ -38,7 +38,7 @@ warehouse/
 
 운영 DB에서 삭제한 값(`final_decision`, `model_version`, `class_label`)은 Silver 정제 단계에서 조인·계산으로 다시 만듭니다 (`02` 2절).
 
-- **`clean_image_inspection`** *(1행 = 검사 요청 1건)*: `pipeline_run_id`, `job_id`, `user_id`, `request_id`, `status`, `created_at_utc`, `kst_date`, `ai_model_id`, `model_version`(← `ai_model`), `rule_version`, `event_id`, `ai_decision`, `human_decision`, `final_decision`(계산값), `detection_count`, `error_code`, `retry_of_job_id`
+- **`clean_image_inspection`** *(1행 = 검사 요청 1건)*: `pipeline_run_id`, `job_id`, `user_id`, `device_id`, `source_mode`, `request_id`, `status`, `created_at_utc`, `kst_date`, `ai_model_id`, `model_version`(← `ai_model`), `rule_version`, `event_id`, `ai_decision`, `human_decision`, `final_decision`(계산값), `detection_count`, `error_code`, `retry_of_job_id`
 - **`clean_detection`** *(1행 = 검출 이물 1개)*: `pipeline_run_id`, `event_id`, `job_id`, `detection_index`, `class_id`, `class_label`(← `ai_model.class_map[class_id]`), `confidence`, `x_min`, `y_min`, `x_max`, `y_max`
 
 | 정제 전 검증 규칙 (이번 구간 Bronze 기준) | 필수 | 실패 시 처리 |
