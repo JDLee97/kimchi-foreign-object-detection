@@ -41,7 +41,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],   # [STEP 4] 화면 템플릿
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -113,6 +113,9 @@ SIMPLE_JWT = {
 }
 # refresh 쿠키 Secure (04 1절). 로컬 http는 브라우저가 localhost만 예외로 허용
 REFRESH_COOKIE_SECURE = True
+
+# [STEP 4 · 6회차] 화면 HTML·CSS·JS 위치 (05 화면설계서)
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # [STEP 2 · 4회차] AI 서버 주소 — 04 API-13 Django 호출 기준. 4회차는 Mock(mock_main.py), 7회차는 실제(main.py)가 같은 주소
 # 키는 환경 변수로 (07 4절 비밀값)

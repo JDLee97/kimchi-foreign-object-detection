@@ -112,6 +112,8 @@ class RefreshView(APIView):
 
     def post(self, request):
         raw = request.COOKIES.get(COOKIE)
+        if not raw:   # 주의: RefreshToken(None)은 '새 빈 토큰'을 만들어 버림 → 직접 막아야 함
+            return err(401, 'TOKEN_INVALID', '다시 로그인하세요')
         try:
             old = RefreshToken(raw)                # 서명·만료·블랙리스트 확인
             user = User.objects.get(pk=old['user_id'])
@@ -131,8 +133,10 @@ class LogoutView(APIView):
     authentication_classes = []
 
     def post(self, request):
+        raw = request.COOKIES.get(COOKIE)
         try:
-            RefreshToken(request.COOKIES.get(COOKIE)).blacklist()
+            if raw:
+                RefreshToken(raw).blacklist()
         except (TokenError, TypeError):
             pass                                   # 이미 폐기돼도 204 (제안)
         resp = Response(status=204)
