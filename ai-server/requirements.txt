@@ -2,3 +2,5 @@ fastapi
 uvicorn
 python-multipart
 pillow
+# 실제 모델 추론 (교과 8 YOLO11)
+ultralytics
