@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | Backend | Python, Django (5.1+), Django REST Framework | `accounts`, `inspections`, `pipeline` 3개 앱 |
 | 인증 (Auth) | `djangorestframework-simplejwt` (Token Blacklist) | Access 메모리(15분), Refresh HttpOnly 쿠키(7일) + CSRF |
-| Database | SQLite3 (`PRAGMA journal_mode=WAL`) | Django ORM + DB 제약(`CHECK`, `UNIQUE`, `PROTECT`) |
+| Database | SQLite3 (`PRAGMA journal_mode=WAL`) (추후 PostgreSQL 전환 예정) | Django ORM + DB 제약(`CHECK`, `UNIQUE`, `PROTECT`) |
 | AI Serving | FastAPI, Uvicorn, Pillow | `127.0.0.1` 내부 전용, `X-Service-Key` 인증 |
 | Frontend | Django Template (HTML5), CSS3, Vanilla JS | 공통 `api.js`·`auth.js`, Canvas BBox 렌더링 |
 | Data Pipeline | Python, `pandas`, `pyarrow` | `warehouse/` Bronze(JSONL)·Silver(Parquet) |
