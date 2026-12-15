@@ -1,0 +1,126 @@
+"""
+[STEP 1 · 3회차] Django 설정
+startproject가 만든 기본 settings.py에서 바뀐 곳은 '# [STEP 1]' 표시가 붙은 4곳뿐이다.
+"""
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# 개발용 키. 실제 배포 때는 환경 변수로 바꿔야 함 (startproject가 만든 값 그대로 써도 됨)
+SECRET_KEY = 'django-insecure-dev-only-change-me'
+DEBUG = True
+ALLOWED_HOSTS = []
+
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'rest_framework',   # [STEP 2] DRF (04 API명세서)
+    'rest_framework_simplejwt.token_blacklist',   # [STEP 3] refresh 폐기 (04 1절 로그아웃·회전)
+    # [STEP 1] 우리 앱 3개 — 03 테이블명세서 9절 '테이블 → Django 모델 대응'의 앱 이름
+    'accounts',
+    'inspections',
+    'pipeline',
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'config.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'],   # [STEP 4] 화면 템플릿
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'config.wsgi.application'
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+        # [STEP 1] 03 테이블명세서 8절 'Bronze 읽기에 WAL 모드가 필요한 이유'
+        'OPTIONS': {'init_command': 'PRAGMA journal_mode=WAL;'},
+    }
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+LANGUAGE_CODE = 'en-us'
+# [STEP 1] 03 테이블명세서 7절 '시간': UTC 저장(USE_TZ), 화면·당일 계산은 Asia/Seoul
+TIME_ZONE = 'Asia/Seoul'
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = 'static/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# [STEP 1] 03 테이블명세서 9절: app_user 테이블 = accounts.User
+AUTH_USER_MODEL = 'accounts.User'
+
+# [STEP 2 · 4회차] 사진 저장 위치 — 03 테이블명세서 8절 'media/inspections/YYYY/MM/DD/<job_id>.<확장자>'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# [STEP 2 · 4회차] DRF 공통 설정 → [STEP 3 · 5회차] 인증을 JWT로 교체
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+    # 04 1.2절: 기본 권한 = 로그인 + ACTIVE 계정. 각 View에도 따로 적음
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+        'accounts.permissions.IsActiveAccount',
+    ],
+    'EXCEPTION_HANDLER': 'config.exceptions.api_exception_handler',   # 04 1.1절 오류 형식
+}
+
+# [STEP 3 · 5회차] JWT — 04 1절: access 15분, refresh 7일·회전·폐기
+from datetime import timedelta  # noqa: E402
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    # 04 1.2절·README Q16: 끔 → 비활성 계정은 401이 아니라 403 ACCOUNT_INACTIVE
+    'CHECK_USER_IS_ACTIVE': False,
+}
+# refresh 쿠키 Secure (04 1절). 로컬 http는 브라우저가 localhost만 예외로 허용
+REFRESH_COOKIE_SECURE = True
+
+# [STEP 4 · 6회차] 화면 HTML·CSS·JS 위치 (05 화면설계서)
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# [STEP 2 · 4회차] AI 서버 주소 — 04 API-13 Django 호출 기준. 4회차는 Mock(mock_main.py), 7회차는 실제(main.py)가 같은 주소
+# 키는 환경 변수로 (07 4절 비밀값)
+import os  # noqa: E402
+
+AI_SERVER_URL = os.getenv('AI_SERVER_URL', 'http://127.0.0.1:8001')
+AI_SERVICE_KEY = os.getenv('AI_SERVICE_KEY', 'dev-service-key')
+AI_TIMEOUT_SECONDS = 30

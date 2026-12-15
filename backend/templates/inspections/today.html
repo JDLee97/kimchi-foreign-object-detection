@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}검사 현황{% endblock %}
+{% block tabs %}{% include 'inspections/_tabs.html' with tab='today' %}{% endblock %}
+{% block content %}
+<!-- S06 검사 현황 (05 6절) -->
+<section class="card">
+  <div class="row" style="justify-content:space-between">
+    <h2 id="today-title">오늘의 검사 현황</h2>
+    <button id="refresh-btn" class="sub">새로고침</button>
+  </div>
+  <div class="stats">
+    <div class="stat">현재 작업량<b id="stat-total">–</b></div>
+    <div class="stat" style="color:var(--ok)">OK<b id="stat-ok">–</b></div>
+    <div class="stat" style="color:var(--ng)">NG<b id="stat-ng">–</b></div>
+    <div class="stat" style="color:var(--unknown)">판정불가<b id="stat-unknown">–</b></div>
+    <div class="stat" style="color:var(--failed)">검사실패<b id="stat-failed">–</b></div>
+    <div class="stat">처리 중<b id="stat-progress">–</b></div>
+  </div>
+  <p id="today-message" class="msg"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/today.js' %}"></script>{% endblock %}

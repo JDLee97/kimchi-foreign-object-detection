@@ -1,0 +1,221 @@
+"""
+[STEP 2 · 4회차] 검사 API + Mock AI 서버(mock_main.py) 검증
+06 실행검증 V09~V19, V21, V22, V26, V29 중 API로 확인 가능한 것
+"""
+from datetime import datetime, timedelta
+from unittest import mock
+from zoneinfo import ZoneInfo
+
+from django.test import override_settings
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from inspections.models import DetectionResult, InferenceEvent, InspectionJob
+
+from . import fake_ai
+from .fake_ai import patch_ai
+from .helpers import TMP_MEDIA, img, operator
+
+URL = '/api/inspections/'
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class InspectionApiTest(APITestCase):
+    fixtures = ['ai_model_mock']
+
+    def setUp(self):
+        self.user = operator()
+        self.client.force_authenticate(self.user)
+        p = patch_ai()            # requests.post → ai-server/mock_main.py
+        p.start()
+        self.addCleanup(p.stop)
+
+    def post(self, name='sample.jpg', rid='req-001', **kw):
+        fake_ai.use(name)
+        return self.client.post(URL, {'image': img(name, **kw), 'request_id': rid}, format='multipart')
+
+    # V09 10MB 넘는 사진 / PDF → 400, Job 없음
+    def test_V09_bad_files(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        pdf = SimpleUploadedFile('a.pdf', b'%PDF-1.4 fake', content_type='application/pdf')
+        r = self.client.post(URL, {'image': pdf, 'request_id': 'r1'}, format='multipart')
+        self.assertEqual((r.status_code, r.data['error_code']), (400, 'INVALID_IMAGE'))
+        with mock.patch('inspections.services.MAX_BYTES', 100):
+            r = self.post(rid='r2')
+        self.assertEqual((r.status_code, r.data['error_code']), (400, 'FILE_TOO_LARGE'))
+        self.assertEqual(InspectionJob.objects.count(), 0)
+
+    # V10 정상 사진 → 201 SUCCESS, 결과·BBox
+    def test_V10_success(self):
+        r = self.post()
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['status'], 'SUCCESS')
+        self.assertEqual(r.data['result']['final_decision'], 'NG')
+        self.assertEqual(len(r.data['result']['detections'][0]['bbox']), 4)
+        self.assertTrue(r.data['created_at'].endswith('Z'))
+
+    # V11 같은 request_id·같은 사진 → 200 기존 Job / 다른 사진 → 409
+    def test_V11_resend(self):
+        first = self.post()
+        again = self.post()
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(again.data['job_id'], first.data['job_id'])
+        self.assertEqual(InspectionJob.objects.count(), 1)
+        other = self.post(color=(0, 0, 255))
+        self.assertEqual((other.status_code, other.data['error_code']), (409, 'REQUEST_CONFLICT'))
+
+    # V12 다른 작업자의 job_id로 API-09, API-15 → 404
+    def test_V12_other_user_404(self):
+        job_id = self.post().data['job_id']
+        self.client.force_authenticate(operator('worker02'))
+        self.assertEqual(self.client.get(f'{URL}{job_id}/').status_code, 404)
+        self.assertEqual(self.client.get(f'{URL}{job_id}/image/').status_code, 404)
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.get(f'{URL}{job_id}/image/').status_code, 200)
+
+    # V13 이물 없음 → Event 1, Detection 0, OK
+    def test_V13_ok(self):
+        r = self.post('ok.jpg')
+        self.assertEqual(r.data['result']['final_decision'], 'OK')
+        self.assertEqual((InferenceEvent.objects.count(), DetectionResult.objects.count()), (1, 0))
+
+    # V14 Mock NG(0.8) / UNKNOWN(0.3)
+    def test_V14_ng_unknown(self):
+        self.assertEqual(self.post('ng.jpg', 'a').data['result']['reasons'], ['FOREIGN_OBJECT'])
+        u = self.post('unknown.jpg', 'b').data['result']
+        self.assertEqual((u['final_decision'], u['reasons']), ('UNKNOWN', ['LOW_CONFIDENCE']))
+        v = self.post('invalid.jpg', 'c').data['result']
+        self.assertEqual((v['final_decision'], v['reasons']), ('UNKNOWN', ['INPUT_INVALID']))
+
+    # V15 결과 저장 중 오류 → FAILED·SAVE_FAILED, Event 0, 500
+    def test_V15_save_failed(self):
+        self.client.raise_request_exception = False
+        with mock.patch('inspections.services.DetectionResult.objects.bulk_create',
+                        side_effect=RuntimeError('boom')):
+            r = self.post()
+        self.assertEqual(r.status_code, 500)
+        job = InspectionJob.objects.get()
+        self.assertEqual((job.status, job.error_code), ('FAILED', 'SAVE_FAILED'))
+        self.assertEqual(InferenceEvent.objects.count(), 0)
+        # 05 화면설계: 같은 request_id로 다시 보내면 기존 Job(FAILED)을 200으로 받음
+        again = self.post()
+        self.assertEqual((again.status_code, again.data['status']), (200, 'FAILED'))
+
+    # V16 AI 끈 상태 → 503 + job_id, Job FAILED·AI_UNAVAILABLE
+    def test_V16_ai_down(self):
+        r = self.post('down.jpg')
+        self.assertEqual((r.status_code, r.data['error_code']), (503, 'AI_UNAVAILABLE'))
+        self.assertIsNotNone(r.data['job_id'])
+        job = InspectionJob.objects.get()
+        self.assertEqual((job.status, job.error_code), ('FAILED', 'AI_UNAVAILABLE'))
+        # API-09로 조회하면 200 + FAILED
+        r2 = self.client.get(f'{URL}{job.id}/')
+        self.assertEqual((r2.status_code, r2.data['status'], r2.data['result']), (200, 'FAILED', None))
+
+    # V17 FAILED 재검사 → 새 Job, retry_of_job_id, 같은 image_hash
+    def test_V17_retry(self):
+        failed = self.post('down.jpg').data['job_id']
+        fake_ai.use('ng.jpg')                    # AI 서버가 다시 켜진 상황
+        r = self.client.post(f'{URL}{failed}/retry/', {'request_id': 'req-002'}, format='json')
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data['retry_of_job_id'], failed)
+        new, old = InspectionJob.objects.get(pk=r.data['job_id']), InspectionJob.objects.get(pk=failed)
+        self.assertEqual(new.image_hash, old.image_hash)
+        again = self.client.post(f'{URL}{failed}/retry/', {'request_id': 'req-002'}, format='json')
+        self.assertEqual((again.status_code, again.data['job_id']), (200, r.data['job_id']))
+
+    # V18 SUCCESS 재검사 → 409 JOB_NOT_FAILED
+    def test_V18_retry_success_job(self):
+        ok = self.post().data['job_id']
+        r = self.client.post(f'{URL}{ok}/retry/', {'request_id': 'req-x'}, format='json')
+        self.assertEqual((r.status_code, r.data['error_code']), (409, 'JOB_NOT_FAILED'))
+
+    # V19 범위 밖 bbox → 503 + job_id, FAILED·AI_RESPONSE_INVALID
+    def test_V19_bad_response(self):
+        r = self.post('badbox.jpg')
+        self.assertEqual((r.status_code, r.data['error_code']), (503, 'AI_RESPONSE_INVALID'))
+        self.assertEqual(InferenceEvent.objects.count(), 0)
+
+    # V26 timeout → 504 + job_id, FAILED·AI_TIMEOUT
+    def test_V26_timeout(self):
+        r = self.post('slow.jpg')
+        self.assertEqual((r.status_code, r.data['error_code']), (504, 'AI_TIMEOUT'))
+        self.assertIsNotNone(r.data['job_id'])
+
+    # V21 당일 현황 합계식 / V22 KST 경계
+    def test_V21_V22_today(self):
+        for i, n in enumerate(['a', 'b', 'c', 'd', 'e', 'ok1', 'ok2', 'ok3', 'ok4', 'ok5']):
+            self.post(f'{n}.jpg', f'r{i}', color=(i * 20, 0, 0))
+        # 바꿔 넣기: NG 5 → NG2, UNKNOWN1, FAILED1, PROCESSING1
+        jobs = list(InspectionJob.objects.filter(inferenceevent__ai_decision='NG').order_by('created_at'))
+        InferenceEvent.objects.filter(job=jobs[2]).update(ai_decision='UNKNOWN', final_decision='UNKNOWN')
+        for j in jobs[3:5]:
+            DetectionResult.objects.filter(event__job=j).delete()
+            InferenceEvent.objects.filter(job=j).delete()
+        InspectionJob.objects.filter(pk=jobs[3].pk).update(status='FAILED', error_code='AI_TIMEOUT')
+        InspectionJob.objects.filter(pk=jobs[4].pk).update(status='PROCESSING', finished_at=None)
+        # 다른 사람 Job은 안 셈
+        other = operator('worker02')
+        InspectionJob.objects.create(request_id='x', user=other, input_ref='x', image_hash='x',
+                                     ai_model_id=1)
+        # KST 경계: 어제 23:59 Job은 안 셈 (V22)
+        kst = ZoneInfo('Asia/Seoul')
+        today0 = datetime.combine(timezone.now().astimezone(kst).date(), datetime.min.time(), tzinfo=kst)
+        y = InspectionJob.objects.create(request_id='y', user=self.user, input_ref='y',
+                                         image_hash='y', ai_model_id=1)
+        InspectionJob.objects.filter(pk=y.pk).update(
+            created_at=today0 - timedelta(minutes=1), status='FAILED', error_code='AI_TIMEOUT',
+            finished_at=today0)
+        r = self.client.get(f'{URL}today/').data
+        self.assertEqual((r['total'], r['ok'], r['ng'], r['unknown'], r['failed'], r['in_progress']),
+                         (10, 5, 2, 1, 1, 1))
+        self.assertEqual(r['total'], r['ok'] + r['ng'] + r['unknown'] + r['failed'] + r['in_progress'])
+
+    # V20 새로고침 → API-10이 최근 Job
+    def test_V20_current(self):
+        self.assertEqual(self.client.get(f'{URL}current/').data, {'job': None})
+        jid = self.post().data['job_id']
+        self.assertEqual(self.client.get(f'{URL}current/').data['job']['job_id'], jid)
+
+    # V29 3분 지난 PROCESSING → 조회 시 FAILED·INTERRUPTED
+    def test_V29_stale(self):
+        job = InspectionJob.objects.create(request_id='s', user=self.user, input_ref='s',
+                                           image_hash='s', ai_model_id=1)
+        InspectionJob.objects.filter(pk=job.pk).update(created_at=timezone.now() - timedelta(minutes=3))
+        r = self.client.get(f'{URL}{job.id}/')
+        self.assertEqual((r.data['status'], r.data['error_code']), ('FAILED', 'INTERRUPTED'))
+
+    # 활성 모델 없음 → 503 NO_ACTIVE_MODEL, job_id null
+    def test_no_active_model(self):
+        from inspections.models import AiModel
+        AiModel.objects.update(is_active=False)
+        r = self.post()
+        self.assertEqual((r.status_code, r.data['error_code'], r.data['job_id']), (503, 'NO_ACTIVE_MODEL', None))
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class DjangoToMockServerTest(APITestCase):
+    """04 API-13 Django 호출 기준: 버전 불일치·서비스 키·연결 실패·시간 초과"""
+    fixtures = ['ai_model_mock']
+
+    def setUp(self):
+        self.client.force_authenticate(operator())
+        p = patch_ai(); p.start(); self.addCleanup(p.stop)
+
+    def post(self, name):
+        fake_ai.use(name)
+        return self.client.post(URL, {'image': img(name), 'request_id': name}, format='multipart')
+
+    def test_version_mismatch(self):
+        with mock.patch.object(fake_ai.mock_main, 'MODEL_VERSION', 'v2'):
+            r = self.post('ng.jpg')
+        self.assertEqual((r.status_code, r.data['error_code']), (503, 'AI_RESPONSE_INVALID'))
+        self.assertEqual(InspectionJob.objects.get().status, 'FAILED')
+
+    def test_wrong_service_key(self):
+        with override_settings(AI_SERVICE_KEY='wrong'):
+            r = self.post('ng.jpg')
+        self.assertEqual(r.data['error_code'], 'AI_RESPONSE_INVALID')
+
+    def test_mock_health(self):
+        self.assertEqual(fake_ai._client.get('/health').json()['model_version'], 'v1')

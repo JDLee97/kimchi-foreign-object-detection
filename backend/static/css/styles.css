@@ -1,0 +1,46 @@
+/* [STEP 4 · 6회차] 공통 스타일 + 판정 색 (05 1.5절: 색만으로 구분하지 않고 글자 함께) */
+:root { --bg:#eef2f6; --card:rgba(255,255,255,.75); --line:#d8dee6; --ink:#1f2933; --sub:#66727f;
+        --ok:#1f8a4c; --ng:#c62828; --unknown:#a8741a; --failed:#6b7280; --brand:#2a5bd7; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: 'Noto Sans KR','Noto Sans CJK KR',sans-serif; color:var(--ink);
+       background: linear-gradient(135deg,#e9eef5,#f6f8fb 60%,#e7edf4); min-height:100vh; }
+body.booting main { visibility:hidden; }
+header.top { display:flex; align-items:center; gap:16px; padding:12px 24px; background:var(--card);
+             backdrop-filter: blur(8px); border-bottom:1px solid var(--line); }
+#brand { font-weight:700; color:var(--brand); text-decoration:none; }
+#main-tabs { display:flex; gap:4px; flex:1; }
+#main-tabs a, #main-tabs span { padding:6px 12px; border-radius:8px; color:var(--ink); text-decoration:none; font-size:14px; }
+#main-tabs a.on { background:var(--brand); color:#fff; }
+#main-tabs span.soon { color:#aab; }
+#user-label { color:var(--sub); font-size:14px; }
+main { max-width:1100px; margin:24px auto; padding:0 24px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;
+        box-shadow:0 6px 24px rgba(30,50,80,.06); backdrop-filter: blur(8px); }
+.narrow { max-width:420px; margin:60px auto; }
+h1,h2 { margin:0 0 16px; font-size:20px; }
+label { display:block; font-size:13px; color:var(--sub); margin:12px 0 4px; }
+input, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff; }
+button { padding:9px 16px; border:0; border-radius:8px; background:var(--brand); color:#fff; font-size:14px; cursor:pointer; }
+button.sub { background:#e3e8ef; color:var(--ink); }
+button:disabled { opacity:.55; cursor:default; }
+.row { display:flex; gap:8px; align-items:end; }
+.msg { min-height:20px; font-size:14px; color:var(--sub); margin:12px 0 0; }
+.msg.err { color:var(--ng); }
+.grid2 { display:grid; grid-template-columns: 1.4fr 1fr; gap:20px; }
+.stage { position:relative; background:#f3f5f8; border-radius:10px; min-height:300px; overflow:hidden; }
+#preview-img { display:block; width:100%; }
+#bbox-canvas { position:absolute; left:0; top:0; }
+.decision { font-size:22px; font-weight:700; padding:14px; border-radius:10px; text-align:center; background:#f3f5f8; }
+.decision.OK { color:var(--ok); background:#e6f4ec; }
+.decision.NG { color:var(--ng); background:#fbe9e9; }
+.decision.UNKNOWN { color:var(--unknown); background:#fbf1de; }
+.decision.FAILED { color:var(--failed); background:#eceef1; }
+ul#result-details { padding-left:18px; font-size:14px; }
+.stats { display:grid; grid-template-columns: repeat(3,1fr); gap:12px; }
+.stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+.stat b { display:block; font-size:28px; margin-top:6px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
+td select { width:auto; }
+.hidden { display:none !important; }
+#confirm-box { margin-top:16px; padding:14px; border:1px dashed var(--brand); border-radius:10px; }
