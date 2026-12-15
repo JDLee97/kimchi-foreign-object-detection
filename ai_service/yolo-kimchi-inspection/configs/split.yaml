@@ -1,0 +1,59 @@
+# split_v1 설정 (2026-12-09, 작성 Sung Hyung Lee)
+# 기준: 같은 촬영 세션(20분 간격)은 한 세트에만 넣는다. 세션 합치기 없음.
+# 조건: Train 600장 이상 · Val > Test · Bridge 50장 이상 · 모든 Class가 Train에 절반 이상 남음
+#       · Val·Test는 Class마다 박스가 가장 고르게(최소 박스 수가 가장 많게) 들어가는 배치를 고른다.
+# 이물만 찍은 촬영(S12)도 어느 세트든 갈 수 있게 둔다.
+version: split_v1
+seed: 42
+
+paths:
+  manifest: data/raw/work_raw/manifest.csv
+  output_dir: outputs/split_v1
+
+session:
+  gap_minutes: 20
+  merge: []
+
+sets: [train, val, test, bridge]
+
+rules:
+  train_only_sessions: []
+  piece_session: S01            # 파·고추 촬영은 종류별로 시간순 조각을 세트마다 나눈다
+  piece_groups:
+    pa:    {first: "250410_144403", last: "250410_151139"}
+    gochu: {first: "250410_151231", last: "250410_152802"}
+  piece_order: [train, val, test, bridge]
+  piece_min: 2
+  piece_sizes: {train: 17, val: 3, test: 3, bridge: 2}   # 파·고추 종류별 장수 (실행 전에 정함)
+  bridge_images: 52
+  val_images: [90, 100]
+  test_images: [60, 70]
+  train_min_ratio_non_bridge: 0.71   # 602장 이상 = (900 - 52) × 0.71
+  train_min_box_ratio: 0.5           # 모든 Class 박스의 절반 이상이 Train에 남아야 함
+  min_empty_images: {test: 10, bridge: 0}   # Test에 정상 김치 사진 10장 이상
+  eval_classes: [0, 1, 2, 3, 5, 6]
+
+classes:
+  0: 나뭇잎·종이
+  1: 플라스틱·돌·금속
+  2: 나뭇가지
+  3: 벌레
+  4: 고무장갑
+  5: 병해·갈변
+  6: 파·고추
+
+expected:
+  images: 900
+  boxes: 4402
+
+# 사진 검사(3·4·5) 설정. 원본 JPG는 images_dir 폴더에 둔다 (data/는 Git 제외)
+image_check:
+  images_dir: data/raw/images
+  phash_max_distance: 5        # 사진 전체 pHash(64비트) 해밍 거리. 이하이면 거의 같은 사진 의심
+  crop_phash_max_distance: 8   # 같은 Class 이물 crop끼리 거리. 이하이면 같은 이물 의심
+  crop_min_px: 16              # 이보다 작은 박스는 중심 기준 16px까지 넓혀 자름
+  crop_blocks_seal: false      # 5번은 참고 기록만 (누수 기준 = 같은 촬영·같은 사진, 1~4번). 의심 쌍은 seal.json에 남김
+
+# 봉인 설정. Test·Bridge는 open_set()으로만 열고, 한도를 넘으면 멈춤 (기록: outputs/split_v1/access_log.csv)
+seal:
+  open_limit: {test: 1, bridge: 1}
