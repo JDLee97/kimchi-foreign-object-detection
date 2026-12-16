@@ -1,0 +1,46 @@
+name: pr-check
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: PR 제목 형식 검사
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'EOF'
+          import os, re, sys
+          title = os.environ["TITLE"]
+          pat = r"^(feat|fix|docs|chore|refactor|test)(\([a-z0-9_-]+\))?: \S.*$"
+          if not re.match(pat, title):
+              print(f"::error::PR 제목 형식이 틀렸습니다: {title}")
+              print("올바른 예: feat(inspection): 검사 결과 조회 API 추가 (API-08)")
+              print("허용 type: feat, fix, docs, chore, refactor, test")
+              sys.exit(1)
+          subject = title.split(": ", 1)[1]
+          if len(subject) > 72:
+              print(f"::error::제목이 72자를 넘습니다 ({len(subject)}자)")
+              sys.exit(1)
+          print("PR 제목 OK:", title)
+          EOF
+
+  forbidden-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 올리면 안 되는 파일 검사
+        run: |
+          BAD=$(git diff --name-only --diff-filter=AM origin/${{ github.base_ref }}...HEAD \
+            | grep -E '(^|/)\.env$|\.pt$|db\.sqlite3$|(^|/)media/|(^|/)warehouse/|(^|/)\.venv/' || true)
+          if [ -n "$BAD" ]; then
+            echo "::error::올리면 안 되는 파일이 PR에 들어 있습니다:"
+            echo "$BAD"
+            exit 1
+          fi
+          echo "금지 파일 없음"
