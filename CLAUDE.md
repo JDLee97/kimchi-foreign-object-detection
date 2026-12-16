@@ -1,0 +1,12 @@
+## Git 규칙
+- main 브랜치에서 직접 커밋·push하지 않는다. 작업 전에 `git branch --show-current`로 확인한다.
+- 새 작업은 main 최신본에서 `type/짧은설명` 브랜치를 만든다. (예: feat/API-08-inspection, fix/V19-bbox-check, docs/readme)
+- 커밋 메시지와 PR 제목은 `type(scope): 제목 (문서ID)` 형식으로 쓴다.
+  - type: feat, fix, docs, chore, refactor, test 중 하나
+  - scope: 선택, 영어 소문자 한 단어 (inspection, auth, dashboard 등)
+  - 제목: 한국어, "~ 추가/수정/삭제"로 끝, 마침표 없음, 72자 이내
+  - 문서ID: API-08, FR-O-01, S02 같은 ID가 있으면 제목 끝 괄호에
+- PR 본문은 .github/pull_request_template.md 양식을 채운다.
+- 커밋·push·PR 생성은 사용자가 요청할 때만 한다.
+- .env, *.pt, db.sqlite3, media/, warehouse/, .venv/는 git add 하지 않는다. git add는 파일 이름을 지정해서 한다.
+- 커밋 메시지에 Co-Authored-By 등 AI 도구 표기를 넣지 않는다.
