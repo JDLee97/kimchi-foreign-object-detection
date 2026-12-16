@@ -1,0 +1,26 @@
+{% extends 'auth_base.html' %}{% load static %}
+{% block title %}회원가입{% endblock %}
+{% block content %}
+<!-- S02 회원가입 (05 3절) -->
+<section class="card narrow">
+  <h1>회원가입</h1>
+  <label for="signup-username">아이디 (영문 소문자·숫자·_ 4~30자)</label>
+  <div class="row"><input id="signup-username"><button id="check-username-btn" class="sub" style="white-space:nowrap">중복 확인</button></div>
+  <label for="signup-password">비밀번호 (8자 이상)</label>
+  <input id="signup-password" type="password" autocomplete="new-password">
+  <label for="signup-password-confirm">비밀번호 확인</label>
+  <input id="signup-password-confirm" type="password" autocomplete="new-password">
+  <label for="signup-name">이름</label>
+  <input id="signup-name">
+  <label for="signup-phone">연락처</label>
+  <input id="signup-phone" type="tel" placeholder="010-0000-0000">
+  <label for="signup-email">이메일 (연락처와 이메일 중 하나 이상)</label>
+  <input id="signup-email" type="email">
+  <p id="signup-message" class="msg"></p>
+  <div class="row" style="justify-content:space-between;margin-top:12px">
+    <a id="go-login" href="/login/">로그인으로</a>
+    <button id="signup-btn" disabled>가입하기</button>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/signup.js' %}"></script>{% endblock %}

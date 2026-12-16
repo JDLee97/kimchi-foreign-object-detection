@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}사진 검사{% endblock %}
+{% block tabs %}{% include 'inspections/_tabs.html' with tab='photo' %}{% endblock %}
+{% block content %}
+<!-- S03 사진 검사 (05 4절) -->
+<div class="grid2">
+  <section class="card">
+    <div class="stage">
+      <img id="preview-img" alt="검사 사진">          <!-- ① -->
+      <canvas id="bbox-canvas"></canvas>              <!-- ② -->
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input id="image-input" type="file" accept="image/jpeg,image/png">   <!-- ③ -->
+      <button id="analyze-btn" style="white-space:nowrap">AI 검사 실행</button> <!-- ④ -->
+    </div>
+  </section>
+  <section class="card">
+    <h2>AI 판정</h2>
+    <div id="result-text" class="decision">사진을 선택하세요</div>        <!-- ⑤ -->
+    <ul id="result-details"></ul>                                         <!-- ⑥ -->
+    <div id="job-status" class="msg"></div>                               <!-- ⑦ -->
+    <p id="inspection-message" class="msg"></p>                           <!-- ⑧ -->
+    <div class="row">
+      <button id="retry-btn" class="hidden">재검사</button>              <!-- ⑨ -->
+      <button id="reload-btn" class="sub hidden">다시 조회</button>       <!-- ⑩ -->
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/photo.js' %}"></script>{% endblock %}

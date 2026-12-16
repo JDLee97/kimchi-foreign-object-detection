@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <title>{% block title %}김치 이물 검사{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body class="booting">
+  <!-- 공통 헤더 (05 1.3절 H1~H4) -->
+  <header class="top">
+    <a id="brand" href="#">김치 이물 검사</a>
+    <nav id="main-tabs">{% block tabs %}{% endblock %}</nav>
+    <span id="user-label"></span>
+    <button id="logout-btn" class="sub">로그아웃</button>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <script src="{% static 'js/api.js' %}"></script>
+  <script src="{% static 'js/auth.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}회원 및 권한 관리{% endblock %}
+{% block tabs %}
+<span class="soon">시스템 현황(준비 중)</span><a class="on" href="/manage/users/">회원 및 권한 관리</a>
+<span class="soon">AI 모델 관리(준비 중)</span><span class="soon">AI 성능 분석(준비 중)</span>
+{% endblock %}
+{% block content %}
+<!-- S04 회원 및 권한 관리 (05 5절) -->
+<section class="card">
+  <div class="row" style="max-width:360px">
+    <select id="status-filter">
+      <option value="PENDING">승인 대기</option><option value="ACTIVE">활성</option>
+      <option value="INACTIVE">비활성</option><option value="ALL">전체</option>
+    </select>
+    <button id="search-btn">조회</button>
+  </div>
+  <table style="margin-top:16px">
+    <thead><tr><th>계정</th><th>이름</th><th>가입일</th><th>상태</th><th>역할</th><th></th></tr></thead>
+    <tbody id="user-list"></tbody>
+  </table>
+  <div id="confirm-box" class="hidden">
+    <span id="confirm-text"></span>
+    <div class="row" style="margin-top:8px"><button id="confirm-cancel" class="sub">취소</button><button id="confirm-save">저장</button></div>
+  </div>
+  <p id="users-message" class="msg"></p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/users.js' %}"></script>{% endblock %}
