@@ -138,3 +138,4 @@ cd backend && python manage.py run_lakehouse --cutoff "2026-12-07T15:00:00Z"
 - [05_화면공통파일및View매핑.md](docs/부록/05_화면공통파일및View매핑.md) — `05` 연계: 공통 템플릿·JS 파일 및 화면별 View·파일 경로
 - [06_DB검증샘플데이터및DR체크리스트.md](docs/부록/06_DB검증샘플데이터및DR체크리스트.md) — `06` 연계: 검증 증빙 방법, 샘플 데이터, DB 설계 리뷰 체크리스트
 - [07_AI서빙및Mock운영규약.md](docs/부록/07_AI서빙및Mock운영규약.md) — `07` 연계: FastAPI 서빙·Mock 시나리오·가상환경 분리 규약
+
