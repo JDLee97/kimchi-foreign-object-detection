@@ -1,6 +1,7 @@
 # 비밀값
 .env
 .env.*
+!.env.example
 
 # 모델·데이터·DB
 *.pt

@@ -106,6 +106,9 @@ class DbForeignKeyTest(TransactionTestCase):
 class SettingsTest(TestCase):
     def test_D14_wal(self):
         # 테스트 DB는 메모리라 WAL이 안 됨 → settings 값만 확인 (실제 파일 DB는 README 방법으로 확인)
+        # [DB 교체] WAL은 SQLite 전용. PostgreSQL은 기본으로 읽기·쓰기 동시 처리(MVCC)라 확인할 것 없음
+        if connection.vendor != 'sqlite':
+            self.skipTest('SQLite 전용 설정')
         from django.conf import settings
         self.assertIn('journal_mode=WAL', settings.DATABASES['default']['OPTIONS']['init_command'])
 
@@ -129,13 +132,14 @@ class SchemaTest(TestCase):
     }
 
     def test_D01_columns(self):
+        # [DB 교체] PRAGMA(SQLite 전용) 대신 Django introspection → SQLite·PostgreSQL 둘 다 동작
         with connection.cursor() as c:
+            def columns(table):
+                return {col.name for col in connection.introspection.get_table_description(c, table)}
             for table, cols in self.EXPECTED.items():
-                real = {r[1] for r in c.execute(f'PRAGMA table_info("{table}")')}
-                self.assertEqual(set(cols.split()) - real, set(), table)
+                self.assertEqual(set(cols.split()) - columns(table), set(), table)
             # [문서-S1-01] Django가 자동으로 만드는 컬럼 5개는 문서(02_03, D01 기대값)에 없음
-            real = {r[1] for r in c.execute('PRAGMA table_info("app_user")')}
-            self.assertEqual(real - set(self.EXPECTED['app_user'].split()),
+            self.assertEqual(columns('app_user') - set(self.EXPECTED['app_user'].split()),
                              {'last_login', 'is_superuser', 'first_name', 'last_name', 'is_staff'})
 
 
