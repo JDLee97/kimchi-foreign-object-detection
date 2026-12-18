@@ -141,3 +141,10 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 AI_SERVER_URL = os.getenv('AI_SERVER_URL', 'http://127.0.0.1:8001')
 AI_SERVICE_KEY = os.getenv('AI_SERVICE_KEY', 'dev-service-key')
 AI_TIMEOUT_SECONDS = 30
+
+# [비동기] Celery + Redis — AI 추론(API-08·12)을 워커가 처리
+# INSPECTION_ASYNC=true 이면 POST는 202(PROCESSING)로 바로 응답, false면 기존 동기(201 + 결과)
+INSPECTION_ASYNC = os.getenv('INSPECTION_ASYNC', 'false').lower() == 'true'
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6381/0')
+CELERY_TASK_IGNORE_RESULT = True          # 결과는 DB(inspection_job)에 저장하므로 Celery 결과 저장 안 함
+CELERY_TASK_ALWAYS_EAGER = False          # 테스트에서만 True (워커 없이 바로 실행)

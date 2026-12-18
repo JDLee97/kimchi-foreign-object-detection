@@ -19,7 +19,7 @@ from .helpers import TMP_MEDIA, img, operator
 URL = '/api/inspections/'
 
 
-@override_settings(MEDIA_ROOT=TMP_MEDIA)
+@override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False)   # [비동기] 이 파일은 동기 흐름 시험 (.env 값과 무관)
 class InspectionApiTest(APITestCase):
     fixtures = ['ai_model_mock']
 
@@ -193,7 +193,7 @@ class InspectionApiTest(APITestCase):
         self.assertEqual((r.status_code, r.data['error_code'], r.data['job_id']), (503, 'NO_ACTIVE_MODEL', None))
 
 
-@override_settings(MEDIA_ROOT=TMP_MEDIA)
+@override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False)   # [비동기] 이 파일은 동기 흐름 시험 (.env 값과 무관)
 class DjangoToMockServerTest(APITestCase):
     """04 API-13 Django 호출 기준: 버전 불일치·서비스 키·연결 실패·시간 초과"""
     fixtures = ['ai_model_mock']

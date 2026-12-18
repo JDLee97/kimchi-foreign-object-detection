@@ -5,10 +5,14 @@ const REASON = { FOREIGN_OBJECT: '이물 검출', LOW_CONFIDENCE: '신뢰도 낮
 const BROWSER_TIMEOUT_MS = 40000;    // 서버 FastAPI timeout(30초)보다 길게 (05 4절)
 let currentJob = null;
 let lastRequestId = null;
+// [비동기] 202(PROCESSING)를 받으면 1초마다 API-09로 결과 조회
+const POLL_MS = 1000, POLL_MAX = 90;    // 최대 90초 (서버는 2분 지나면 INTERRUPTED 처리)
+let pollTimer = null;
 
 function setMsg(t, err) { $('inspection-message').textContent = t || ''; $('inspection-message').className = 'msg' + (err ? ' err' : ''); }
 function setDecision(key, text) { const el = $('result-text'); el.className = 'decision ' + (key || ''); el.textContent = text; }
 function clearResult() {
+  clearTimeout(pollTimer);
   $('result-details').innerHTML = ''; const c = $('bbox-canvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
   $('retry-btn').classList.add('hidden'); $('reload-btn').classList.add('hidden'); $('job-status').textContent = '';
 }
@@ -33,7 +37,7 @@ async function render(job) {
     (job.retry_of_job_id ? ' (원래 작업 ' + job.retry_of_job_id.slice(0, 8) + ')' : '');
   $('retry-btn').classList.toggle('hidden', job.status !== 'FAILED');
   $('reload-btn').classList.toggle('hidden', job.status !== 'PROCESSING');
-  if (job.status === 'PROCESSING') { setDecision('', '아직 처리 중입니다'); return; }
+  if (job.status === 'PROCESSING') { setDecision('', '검사 중… · 판정 미확정'); startPolling(job.job_id); return; }
   if (job.status === 'FAILED') {
     setDecision('FAILED', LABEL.FAILED); setMsg(job.message || '검사하지 못했습니다', true);
     $('result-details').innerHTML = ''; return;
@@ -58,6 +62,18 @@ async function render(job) {
   $('result-details').innerHTML = lines.map(t => '<li>' + t + '</li>').join('');
 }
 
+// [비동기] PROCESSING이 끝날 때까지 1초마다 조회 → SUCCESS/FAILED면 결과 그리기
+function startPolling(jobId, n = 0) {
+  clearTimeout(pollTimer);
+  if (n >= POLL_MAX) { setMsg('처리가 오래 걸립니다. [다시 조회]를 눌러 주세요', true); return; }
+  pollTimer = setTimeout(async () => {
+    const r = await apiFetch('/api/inspections/' + jobId + '/');
+    if (!r.ok) return setMsg('결과를 조회하지 못했습니다', true);
+    if (r.data.status === 'PROCESSING') return startPolling(jobId, n + 1);
+    render(r.data);
+  }, POLL_MS);
+}
+
 function drawBoxes(r) {
   // BBox는 원본 px → 표시 크기 비율로 줄여 그림 (05 4절 ⑥ 아래)
   const img = $('preview-img'), c = $('bbox-canvas');
@@ -74,7 +90,7 @@ function drawBoxes(r) {
 
 // --- 응답 처리 (05 4절 ⑤ 흐름도)
 async function handle(r, resend) {
-  if (r.ok) return render(r.data);                                     // 201/200 (SUCCESS·FAILED·PROCESSING)
+  if (r.ok) return render(r.data);                                     // 201/200/202 (SUCCESS·FAILED·PROCESSING)
   if (r.status >= 500 && r.job_id) {                                   // Job FAILED (AI 단계 실패)
     const j = await apiFetch('/api/inspections/' + r.job_id + '/');
     return j.ok ? render(j.data) : setMsg(r.message, true);

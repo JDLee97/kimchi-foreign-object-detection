@@ -135,8 +135,7 @@ def submit_inspection(user, upload, request_id):
         job = _existing_job(user, request_id, image_hash)
         return 200, job
 
-    _run_and_save(job, model, path)                                # 5~7
-    return 201, job
+    return _dispatch(job, model)                                   # 5~7
 
 
 # ------------------------------------------------------------ API-12 재검사
@@ -160,7 +159,26 @@ def retry_inspection(user, original, request_id):
         if dup.retry_of_job_id == original.id:
             return 200, dup
         raise ServiceError(409, 'REQUEST_CONFLICT', '이미 사용한 요청입니다', request_id=request_id)
-    _run_and_save(job, model, Path(settings.MEDIA_ROOT) / job.input_ref)
+    return _dispatch(job, model)
+
+
+# ---------------------------------------------- [비동기] ⑤~⑦ 실행: 바로 or 워커
+def job_image_path(job):
+    """Job의 원본 사진 위치 (MEDIA_ROOT/input_ref)"""
+    return Path(settings.MEDIA_ROOT) / job.input_ref
+
+
+def _dispatch(job, model):
+    """API-08·12 공통. 반환: (http_status, job)
+    - INSPECTION_ASYNC=True : commit 뒤 Redis에 등록 → 202 PROCESSING (워커가 ⑤~⑦)
+    - False                 : 지금 바로 ⑤~⑦ → 201 결과
+    """
+    if settings.INSPECTION_ASYNC:
+        from .tasks import run_inspection      # tasks.py가 services를 import → 순환 방지
+        # commit이 끝난 뒤 등록 (워커가 아직 저장 안 된 Job을 찾지 않도록)
+        transaction.on_commit(lambda: run_inspection.delay(str(job.id)))
+        return 202, job
+    _run_and_save(job, model, job_image_path(job))
     return 201, job
 
 
