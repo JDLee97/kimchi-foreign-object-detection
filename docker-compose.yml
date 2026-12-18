@@ -13,5 +13,13 @@ services:
     volumes:
       - kimchi_postgres_data:/var/lib/postgresql/data
 
+  # [비동기] Celery 작업 대기열(브로커). 6379·6380은 다른 수업 프로젝트가 사용 중이라 6381
+  redis:
+    image: redis:7
+    container_name: kimchi_redis
+    restart: always
+    ports:
+      - "6381:6379"
+
 volumes:
   kimchi_postgres_data:

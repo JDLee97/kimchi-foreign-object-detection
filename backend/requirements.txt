@@ -11,3 +11,5 @@ djangorestframework-simplejwt
 # [DB 교체] PostgreSQL 드라이버 + .env 읽기
 psycopg2-binary
 django-environ
+# [비동기] Celery 워커 + Redis 브로커 ([redis] = redis 드라이버 포함)
+celery[redis]
