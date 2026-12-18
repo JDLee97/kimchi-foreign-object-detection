@@ -7,3 +7,7 @@ fastapi
 python-multipart
 httpx
 djangorestframework-simplejwt
+
+# [DB 교체] PostgreSQL 드라이버 + .env 읽기
+psycopg2-binary
+django-environ

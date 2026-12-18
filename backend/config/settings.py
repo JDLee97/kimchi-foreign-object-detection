@@ -2,9 +2,15 @@
 [STEP 1 · 3회차] Django 설정
 startproject가 만든 기본 settings.py에서 바뀐 곳은 '# [STEP 1]' 표시가 붙은 4곳뿐이다.
 """
+import os
 from pathlib import Path
 
+import environ
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# [DB 교체] backend/.env 값을 환경 변수로 읽음 (.env는 git에 올리지 않음, .env.example 참고)
+environ.Env.read_env(BASE_DIR / '.env')
 
 # 개발용 키. 실제 배포 때는 환경 변수로 바꿔야 함 (startproject가 만든 값 그대로 써도 됨)
 SECRET_KEY = 'django-insecure-dev-only-change-me'
@@ -55,14 +61,27 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        # [STEP 1] 03 테이블명세서 8절 'Bronze 읽기에 WAL 모드가 필요한 이유'
-        'OPTIONS': {'init_command': 'PRAGMA journal_mode=WAL;'},
+# [DB 교체] DB_ENGINE=postgresql 이면 PostgreSQL(docker-compose.yml의 db), 아니면 기존 SQLite
+if os.getenv('DB_ENGINE', 'sqlite') == 'postgresql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('DB_NAME', 'kimchi_db'),
+            'USER': os.getenv('DB_USER', 'kimchi_user'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '5434'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            # [STEP 1] 03 테이블명세서 8절 'Bronze 읽기에 WAL 모드가 필요한 이유'
+            'OPTIONS': {'init_command': 'PRAGMA journal_mode=WAL;'},
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -119,8 +138,6 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # [STEP 2 · 4회차] AI 서버 주소 — 04 API-13 Django 호출 기준. 4회차는 Mock(mock_main.py), 7회차는 실제(main.py)가 같은 주소
 # 키는 환경 변수로 (07 4절 비밀값)
-import os  # noqa: E402
-
 AI_SERVER_URL = os.getenv('AI_SERVER_URL', 'http://127.0.0.1:8001')
 AI_SERVICE_KEY = os.getenv('AI_SERVICE_KEY', 'dev-service-key')
 AI_TIMEOUT_SECONDS = 30
