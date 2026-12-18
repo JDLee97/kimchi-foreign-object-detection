@@ -6,11 +6,12 @@ from datetime import datetime, timedelta
 from unittest import mock
 from zoneinfo import ZoneInfo
 
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from inspections.models import DetectionResult, InferenceEvent, InspectionJob
+from inspections import services
+from inspections.models import AiModel, DetectionResult, InferenceEvent, InspectionJob
 
 from . import fake_ai
 from .fake_ai import patch_ai
@@ -219,3 +220,21 @@ class DjangoToMockServerTest(APITestCase):
 
     def test_mock_health(self):
         self.assertEqual(fake_ai._client.get('/health').json()['model_version'], 'v1')
+
+
+class DecideRuleTest(TestCase):
+    """FR-O-02 판정 규칙 r2: NG 대상 0·1·2·3·5·6, 4(rubber_glove_unused)는 미사용이라 제외"""
+    fixtures = ['ai_model_mock']
+
+    def decide(self, class_id, conf):
+        model = AiModel.objects.get(is_active=True)
+        resp = {'detections': [{'class_id': class_id, 'confidence': conf, 'bbox': [1, 1, 5, 5]}]}
+        return services.decide(resp, model)[:2]
+
+    def test_ng_classes(self):
+        for c in (0, 1, 2, 3, 5, 6):
+            self.assertEqual(self.decide(c, 0.8), ('NG', ['FOREIGN_OBJECT']), c)
+            self.assertEqual(self.decide(c, 0.3), ('UNKNOWN', ['LOW_CONFIDENCE']), c)
+
+    def test_class4_not_ng(self):
+        self.assertEqual(self.decide(4, 0.9), ('OK', []))
