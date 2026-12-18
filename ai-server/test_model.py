@@ -11,7 +11,7 @@ from PIL import Image
 
 import main
 
-FIXTURE = Path(__file__).resolve().parent.parent / 'backend' / 'inspections' / 'fixtures' / 'ai_model_mock.json'
+FIXTURE = Path(__file__).resolve().parent.parent / 'backend' / 'inspections' / 'fixtures' / 'ai_model_initial.json'
 
 
 @unittest.skipUnless(main.WEIGHTS.exists(), f'모델 파일 없음: {main.WEIGHTS}')

@@ -22,7 +22,7 @@ URL = '/api/inspections/'
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False)   # [비동기] 이 파일은 동기 흐름 시험 (.env 값과 무관)
 class InspectionApiTest(APITestCase):
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         self.user = operator()
@@ -197,7 +197,7 @@ class InspectionApiTest(APITestCase):
 @override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False)   # [비동기] 이 파일은 동기 흐름 시험 (.env 값과 무관)
 class DjangoToAiServerTest(APITestCase):
     """04 API-13 Django 호출 기준: 버전 불일치·서비스 키·연결 실패·시간 초과"""
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         self.client.force_authenticate(operator())
@@ -224,7 +224,7 @@ class DjangoToAiServerTest(APITestCase):
 
 class DecideRuleTest(TestCase):
     """FR-O-02 판정 규칙 r2: NG 대상 0·1·2·3·5·6, 4(rubber_glove_unused)는 미사용이라 제외"""
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def decide(self, class_id, conf):
         model = AiModel.objects.get(is_active=True)

@@ -33,7 +33,7 @@ def sample():
 @unittest.skipUnless(REAL_AI_URL, 'REAL_AI_URL 없음 → 실제 AI 서버 시험 건너뜀')
 @override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False, AI_SERVER_URL=REAL_AI_URL)
 class RealAiServerTest(APITestCase):
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         self.model = AiModel.objects.get(is_active=True)

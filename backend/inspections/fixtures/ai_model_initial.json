@@ -5,7 +5,7 @@
     "fields": {
       "model_key": "kimchi",
       "model_version": "v1",
-      "artifact_ref": "mock",
+      "artifact_ref": "ai-server/models/final_best.pt",
       "class_map": {"0": "leaf_paper", "1": "plastic_stone_metal", "2": "branch", "3": "insect",
                     "4": "rubber_glove_unused", "5": "disease_browning", "6": "green_onion_pepper"},
       "rule_version": "r2",
