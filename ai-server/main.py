@@ -2,7 +2,8 @@
 [STEP 5 · 7회차] AI 추론 서버 (FastAPI) — 04 API-13 POST /predict, API-14 GET /health
 - 판정(OK/NG)은 하지 않음. 검출 목록만 돌려줌 (07 6.2절 'FastAPI는 추론만', 판정은 Django)
 - 서버 시작 때 models/final_best.pt를 한 번만 불러옴. 파일 없으면 /health·/predict 503 (06 V24)
-- Mock(mock_main.py)과 같은 주소·같은 모양 → Django 코드는 안 바뀜
+- 테스트: Django 테스트(backend/inspections/tests/fake_ai.py)가 이 앱을 직접 부르고 yolo_detect만 가짜로 바꿈
+          실제 모델 확인은 test_model.py (cd ai-server && .venv/bin/python -m unittest -v test_model)
 - 실행: cd ai-server && uvicorn main:app --host 127.0.0.1 --port 8001
 """
 import io

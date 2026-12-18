@@ -136,7 +136,7 @@ REFRESH_COOKIE_SECURE = True
 # [STEP 4 · 6회차] 화면 HTML·CSS·JS 위치 (05 화면설계서)
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
-# [STEP 2 · 4회차] AI 서버 주소 — 04 API-13 Django 호출 기준. 4회차는 Mock(mock_main.py), 7회차는 실제(main.py)가 같은 주소
+# [STEP 2 · 4회차] AI 서버 주소 — 04 API-13 Django 호출 기준. 실제 AI 서버(ai-server/main.py) 주소
 # 키는 환경 변수로 (07 4절 비밀값)
 AI_SERVER_URL = os.getenv('AI_SERVER_URL', 'http://127.0.0.1:8001')
 AI_SERVICE_KEY = os.getenv('AI_SERVICE_KEY', 'dev-service-key')

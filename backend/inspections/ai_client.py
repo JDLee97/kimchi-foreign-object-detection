@@ -1,7 +1,6 @@
 """
 AI 서버 호출 담당 (API-13). services.py는 call_ai()만 부른다.
-[STEP 2 · 4회차] Mock FastAPI(ai-server/mock_main.py)에 HTTP 요청 (04 API-13 'AI 서버 준비 전 Mock FastAPI')
-[STEP 5 · 7회차] 실제 서버(ai-server/main.py)도 같은 주소·같은 모양 → 이 파일은 안 바뀜
+AI 서버(ai-server/main.py)에 HTTP 요청. 테스트에서는 tests/fake_ai.py가 모델 부분만 가짜로 바꿈
 04 API-13 'Django 호출 기준': timeout 30초, 자동 재시도 없음, X-Service-Key 헤더
 """
 import logging

@@ -2,7 +2,7 @@ django>=5.1,<6
 djangorestframework
 pillow
 requests
-# 테스트 전용: Django 테스트가 ai-server/mock_main.py를 직접 불러서 시험할 때 필요
+# 테스트 전용: Django 테스트가 ai-server/main.py를 직접 불러서 시험할 때 필요 (모델 부분은 가짜)
 fastapi
 python-multipart
 httpx
