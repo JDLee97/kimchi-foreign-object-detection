@@ -33,7 +33,7 @@ def make_world():
 
 
 class DbConstraintTest(TestCase):
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         self.model, self.worker, self.newbie, self.job, self.event = make_world()
@@ -95,7 +95,7 @@ class DbForeignKeyTest(TransactionTestCase):
     """D09: SQLite는 FK 검사를 commit 때 하므로 TransactionTestCase로 실제 commit까지 확인"""
 
     def test_D09_delete_ai_model_by_sql(self):
-        call_command('loaddata', 'ai_model_mock', verbosity=0)
+        call_command('loaddata', 'ai_model_initial', verbosity=0)
         make_world()
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
@@ -145,7 +145,7 @@ class SchemaTest(TestCase):
 
 class KpiSqlTest(TestCase):
     """D10·D11: 06_01 2절 샘플 데이터 + 03_02 1절 집계 SQL"""
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
     SQL = """
     SELECT
       COUNT(*)                                                               AS total,

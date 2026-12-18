@@ -18,7 +18,7 @@ URL = '/api/inspections/'
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=True)
 class AsyncInspectionTest(APITestCase):
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         self.user = operator()

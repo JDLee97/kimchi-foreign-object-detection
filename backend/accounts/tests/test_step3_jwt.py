@@ -10,7 +10,7 @@ PW = 'Kimchi!2345'
 
 
 class AuthFlowTest(APITestCase):
-    fixtures = ['ai_model_mock']
+    fixtures = ['ai_model_initial']
 
     def setUp(self):
         call_command('create_admin', username='admin', name='관리자', password=PW, stdout=open('/dev/null', 'w'))
