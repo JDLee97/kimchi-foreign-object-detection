@@ -89,7 +89,6 @@ Django 서버와 FastAPI 서버는 별도 가상환경으로 분리하여 실행
 | --- | --- |
 | `AI_SERVER_URL` | FastAPI 서버 주소 (예: `http://127.0.0.1:8001`) |
 | `AI_SERVICE_KEY` | Django ↔ FastAPI 내부 공유 인증 키 (`X-Service-Key`) |
-| `MOCK_SCENARIO` | Mock 서버 시나리오 (`ok`, `ng`, `unknown`, `invalid`, `slow`) |
 
 ```bash
 # 1) Backend (Django)
@@ -102,7 +101,7 @@ python manage.py runserver 127.0.0.1:8000
 # 2) AI Server (FastAPI)
 cd ai-server && pip install -r requirements.txt
 uvicorn main:app --host 127.0.0.1 --port 8001
-# Mock: MOCK_SCENARIO=ng uvicorn mock_main:app --host 127.0.0.1 --port 8001
+# 모델 확인: .venv/bin/python -m unittest -v test_model
 
 # 3) Lakehouse 배치 (CLI)
 cd backend && python manage.py run_lakehouse --cutoff "2026-12-07T15:00:00Z"

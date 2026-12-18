@@ -1,5 +1,5 @@
 """
-[STEP 2 · 4회차] 검사 API + Mock AI 서버(mock_main.py) 검증
+[STEP 2 · 4회차] 검사 API + AI 서버(main.py, 모델만 가짜) 검증
 06 실행검증 V09~V19, V21, V22, V26, V29 중 API로 확인 가능한 것
 """
 from datetime import datetime, timedelta
@@ -26,7 +26,7 @@ class InspectionApiTest(APITestCase):
     def setUp(self):
         self.user = operator()
         self.client.force_authenticate(self.user)
-        p = patch_ai()            # requests.post → ai-server/mock_main.py
+        p = patch_ai()            # requests.post → ai-server/main.py (모델만 가짜)
         p.start()
         self.addCleanup(p.stop)
 
@@ -194,7 +194,7 @@ class InspectionApiTest(APITestCase):
 
 
 @override_settings(MEDIA_ROOT=TMP_MEDIA, INSPECTION_ASYNC=False)   # [비동기] 이 파일은 동기 흐름 시험 (.env 값과 무관)
-class DjangoToMockServerTest(APITestCase):
+class DjangoToAiServerTest(APITestCase):
     """04 API-13 Django 호출 기준: 버전 불일치·서비스 키·연결 실패·시간 초과"""
     fixtures = ['ai_model_mock']
 
@@ -207,7 +207,7 @@ class DjangoToMockServerTest(APITestCase):
         return self.client.post(URL, {'image': img(name), 'request_id': name}, format='multipart')
 
     def test_version_mismatch(self):
-        with mock.patch.object(fake_ai.mock_main, 'MODEL_VERSION', 'v2'):
+        with mock.patch.object(fake_ai.ai_main, 'MODEL_VERSION', 'v2'):
             r = self.post('ng.jpg')
         self.assertEqual((r.status_code, r.data['error_code']), (503, 'AI_RESPONSE_INVALID'))
         self.assertEqual(InspectionJob.objects.get().status, 'FAILED')
@@ -217,5 +217,5 @@ class DjangoToMockServerTest(APITestCase):
             r = self.post('ng.jpg')
         self.assertEqual(r.data['error_code'], 'AI_RESPONSE_INVALID')
 
-    def test_mock_health(self):
+    def test_ai_health(self):
         self.assertEqual(fake_ai._client.get('/health').json()['model_version'], 'v1')
