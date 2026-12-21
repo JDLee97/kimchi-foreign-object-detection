@@ -83,6 +83,28 @@ flowchart LR
 
 ## 6. 프로젝트 실행 방법 (How to Run)
 
+### 6-1. Docker Compose 실행 (11회차, 권장)
+
+컨테이너 5개: `django`(8000) · `worker`(Celery) · `ai-server`(8001) · `db`(PostgreSQL 16, 호스트 5434) · `redis`(Redis 7.4, 호스트 6381)
+
+```bash
+cp .env.example .env              # 비밀값(SECRET_KEY, DB_PASSWORD, AI_SERVICE_KEY) 수정
+docker compose config --quiet     # 설정 검사
+docker compose build              # kimchi-backend:1.0, kimchi-ai:1.0
+docker compose up -d db redis
+docker compose run --rm django python manage.py migrate
+docker compose run --rm django python manage.py loaddata ai_model_initial.json   # 처음 한 번
+docker compose run --rm django python manage.py create_admin                    # 처음 한 번
+docker compose up -d
+docker compose ps
+```
+
+- 브라우저: `http://127.0.0.1:8000`
+- 업로드 사진은 `backend/media`에 저장되고 django·worker가 같이 사용
+- 모델은 `ai-server/models/final_best.pt`를 컨테이너 `/app/models`에 읽기 전용으로 연결
+
+### 6-2. 가상환경 실행 (기존)
+
 Django 서버와 FastAPI 서버는 별도 가상환경으로 분리하여 실행합니다.
 
 | 환경 변수 (Env Var) | 용도 (Purpose) |
