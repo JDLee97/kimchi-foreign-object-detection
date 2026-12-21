@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 environ.Env.read_env(BASE_DIR / '.env')
 
 # 개발용 키. 실제 배포 때는 환경 변수로 바꿔야 함 (startproject가 만든 값 그대로 써도 됨)
-SECRET_KEY = 'django-insecure-dev-only-change-me'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-only-change-me')   # [11회차] Docker에서는 .env 값 사용
 DEBUG = True
 ALLOWED_HOSTS = []
 

@@ -1,0 +1,108 @@
+# 조각김치 AI 검사 시스템 — Docker Compose (11회차)
+# 실행: 프로젝트 루트에서 cp .env.example .env → docker compose up -d --build
+# 컨테이너 5개: django · worker · ai-server · db(PostgreSQL) · redis
+# 기존 docker-compose.yml(db·redis)을 이 파일로 옮김 → 서비스명·볼륨 이름이 같아 기존 DB 데이터를 그대로 사용
+
+# Django와 Worker가 같이 쓰는 설정 (같은 Backend 이미지, 같은 환경변수, 같은 사진 폴더)
+x-backend: &backend
+  image: kimchi-backend:1.0
+  env_file: .env
+  environment:
+    # 컨테이너 안에서는 localhost가 자기 자신 → 서비스 이름과 '내부' 포트로 접속
+    DB_ENGINE: postgresql
+    DB_HOST: db
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    AI_SERVER_URL: http://ai-server:8001
+  volumes:
+    # Django가 업로드 사진을 저장하고(services.py) Worker가 같은 사진을 읽음(tasks.py → ai_client.py)
+    # → 두 컨테이너가 같은 폴더를 써야 함 (MEDIA_ROOT = /app/media)
+    - ./backend/media:/app/media
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+
+  # 1. Django 웹 서버 (화면·API·JWT, 검사 접수 202)
+  django:
+    <<: *backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kimchi_django
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "127.0.0.1:8000:8000"      # 브라우저 → http://127.0.0.1:8000
+
+  # 2. Celery Worker (Redis에서 작업을 받아 AI 호출 → 판정 → DB 저장)
+  worker:
+    <<: *backend
+    container_name: kimchi_worker
+    command: celery -A config worker -l info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-server:
+        condition: service_started
+
+  # 3. FastAPI 추론 서버 (YOLO11 모델 로딩·추론만, 판정은 Django)
+  ai-server:
+    build:
+      context: ./ai-server
+      dockerfile: Dockerfile
+    image: kimchi-ai:1.0
+    container_name: kimchi_ai
+    command: uvicorn main:app --host 0.0.0.0 --port 8001
+    environment:
+      AI_SERVICE_KEY: ${AI_SERVICE_KEY}
+      MODEL_PATH: /app/models/final_best.pt
+    volumes:
+      - ./ai-server/models:/app/models:ro      # 모델은 이미지에 넣지 않고 연결 (모델만 바꿀 때 다시 빌드 안 함)
+    ports:
+      - "127.0.0.1:8001:8001"      # 확인용 (curl /health). 서비스 간 호출은 내부 주소 사용
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  # 4. PostgreSQL (기존과 같은 서비스명·계정·볼륨)
+  db:
+    image: postgres:16
+    container_name: kimchi_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5434:5432"                # DBeaver·로컬 실행용 (기존과 같음)
+    volumes:
+      - kimchi_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # 5. Redis (Celery 작업 대기열). 6379·6380은 다른 수업 프로젝트가 사용 중이라 호스트 포트 6381
+  redis:
+    image: redis:7.4
+    container_name: kimchi_redis
+    restart: always
+    ports:
+      - "6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  kimchi_postgres_data:
