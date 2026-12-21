@@ -107,7 +107,10 @@ def main():
     print(f'[실험 {run_id}] count={a.count} concurrency={a.concurrency} delay_ms={a.delay_ms} '
           f'error_rate={a.error_rate} fps={a.fps} image={image.name}')
 
-    set_experiment(a.ai_base, key, a.delay_ms, a.error_rate)
+    # 실험 C(지연)·D(오류)일 때만 AI 서버 조건을 바꿈 → A·B는 EXPERIMENT_MODE=0이어도 실행됨
+    use_exp = a.delay_ms > 0 or a.error_rate > 0
+    if use_exp:
+        set_experiment(a.ai_base, key, a.delay_ms, a.error_rate)
     try:
         def submit(i):
             rid = f'load-{run_id}-{i:03d}-{uuid.uuid4().hex[:6]}'
@@ -146,7 +149,8 @@ def main():
                 time.sleep(0.5)
         total_sec = time.perf_counter() - start
     finally:
-        set_experiment(a.ai_base, key, 0, 0.0)                 # 다음 실험에 영향 없게 되돌림
+        if use_exp:
+            set_experiment(a.ai_base, key, 0, 0.0)             # 다음 실험에 영향 없게 되돌림
 
     # 요약
     http_codes = {}
