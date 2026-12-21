@@ -19,6 +19,7 @@ from django.utils import timezone
 from PIL import Image, UnidentifiedImageError
 
 from .ai_client import AiResponseInvalid, AiTimeout, AiUnavailable, call_ai
+from .metrics import STAGE                                          # [12-5] 구간별 시간
 from .models import (AiModel, DetectionResult, InferenceEvent,
                      InspectionJob, JobStatus)
 
@@ -193,10 +194,13 @@ def _run_and_save(job, model, image_path):
         fail_job(job, code, msg)
         raise ServiceError(http, code, msg, job=job, request_id=job.request_id)
     ai_ms = (time.perf_counter() - t0) * 1000
+    STAGE.labels('ai_http').observe(ai_ms / 1000)                  # [12-5] L05
 
     decision, reasons, top_label, top_conf = decide(resp, model)   # ⑥ 판정
     try:
+        t1 = time.perf_counter()
         save_result(job, model, resp, decision, reasons, top_label, top_conf, ai_ms)  # ⑦
+        STAGE.labels('db_save').observe(time.perf_counter() - t1)  # [12-5] L08
     except Exception:
         log.exception('결과 저장 실패 job=%s', job.id)
         fail_job(job, 'SAVE_FAILED', '결과 저장에 실패했습니다')

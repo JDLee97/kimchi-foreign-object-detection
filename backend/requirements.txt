@@ -13,3 +13,5 @@ psycopg2-binary
 django-environ
 # [비동기] Celery 워커 + Redis 브로커 ([redis] = redis 드라이버 포함)
 celery[redis]
+# [12-5] Prometheus 측정 지표 (/metrics)
+prometheus-client==0.22.1

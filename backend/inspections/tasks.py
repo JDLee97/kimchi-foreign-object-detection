@@ -6,11 +6,26 @@
 """
 import logging
 from celery import shared_task
+from django.utils import timezone
 
 from . import services
+from .metrics import FINISHED, STAGE
 from .models import InspectionJob, JobStatus
 
 log = logging.getLogger('inspections')
+
+
+def record_finished(job_id, created_at):
+    """[12-5] L09·L11 완료 건수 + L10 전체 완료시간 (DB에 저장된 최종 상태 기준)"""
+    job = InspectionJob.objects.filter(pk=job_id).only('status', 'error_code', 'finished_at').first()
+    if job is None or job.status == JobStatus.PROCESSING:
+        return
+    if job.status == JobStatus.SUCCESS:
+        FINISHED.labels('success', '').inc()
+    else:
+        FINISHED.labels('failure', job.error_code or 'UNKNOWN').inc()
+    end = job.finished_at or timezone.now()
+    STAGE.labels('end_to_end').observe(max(0.0, (end - created_at).total_seconds()))
 
 
 @shared_task
@@ -19,7 +34,11 @@ def run_inspection(job_id):
     if job is None or job.status != JobStatus.PROCESSING:     # 이미 끝났거나 INTERRUPTED 처리된 Job
         log.info('작업 건너뜀 job=%s', job_id)
         return
+    # [12-5] L04 작업 대기시간: Redis에 들어간 뒤 워커가 꺼내기까지
+    STAGE.labels('queue_wait').observe(max(0.0, (timezone.now() - job.created_at).total_seconds()))
     try:
         services._run_and_save(job, job.ai_model, services.job_image_path(job))
     except services.ServiceError as e:      # AI 실패 → Job은 이미 FAILED로 저장됨 (화면은 조회로 확인)
         log.info('AI 단계 실패 job=%s code=%s', job_id, e.error_code)
+    finally:                                # 성공·AI 실패·저장 실패(예외) 모두 집계
+        record_finished(job_id, job.created_at)
