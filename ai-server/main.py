@@ -6,8 +6,10 @@
           실제 모델 확인은 test_model.py (cd ai-server && .venv/bin/python -m unittest -v test_model)
 - 실행: cd ai-server && uvicorn main:app --host 127.0.0.1 --port 8001
 """
+import asyncio
 import io
 import os
+import random
 import time
 from pathlib import Path
 
@@ -15,8 +17,9 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from pydantic import BaseModel, Field
 
-from metrics import STAGE
+from metrics import FORCED_ERRORS, STAGE
 
 MODEL_KEY = os.getenv('MODEL_KEY', 'kimchi')
 MODEL_VERSION = os.getenv('MODEL_VERSION', 'v1')
@@ -27,8 +30,12 @@ WEIGHTS = Path(os.getenv('MODEL_PATH', Path(__file__).parent / 'models' / 'final
 IMGSZ = int(os.getenv('IMGSZ', '1280'))
 CONF = float(os.getenv('CONF', '0.25'))
 
+# [12-5] 실험 C·D 조건 (POST /experiment로 바꿈). EXPERIMENT_MODE=1일 때만 바꿀 수 있음
+EXPERIMENT_MODE = os.getenv('EXPERIMENT_MODE', '0') == '1'
+
 app = FastAPI(title='Kimchi AI Server')
 state = {'model': None}
+experiment = {'delay_ms': 0, 'error_rate': 0.0}
 
 
 @app.on_event('startup')
@@ -55,6 +62,28 @@ def metrics():
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
+class ExperimentIn(BaseModel):
+    delay_ms: int = Field(0, ge=0, le=60000)       # 실험 C: 추론 전 대기 (ms)
+    error_rate: float = Field(0.0, ge=0, le=1)     # 실험 D: 이 확률로 503 반환
+
+
+# [12-5] 실험 조건 바꾸기 — scripts/load_test.py가 실험 시작 때 설정, 끝나면 0으로 되돌림
+@app.get('/experiment')
+def get_experiment():
+    return {'enabled': EXPERIMENT_MODE, **experiment}
+
+
+@app.post('/experiment')
+def set_experiment(body: ExperimentIn, x_service_key: str | None = Header(default=None)):
+    if x_service_key != SERVICE_KEY:
+        raise HTTPException(401, 'invalid service key')
+    if not EXPERIMENT_MODE:
+        raise HTTPException(403, 'EXPERIMENT_MODE=1 일 때만 사용')
+    experiment.update(delay_ms=body.delay_ms, error_rate=body.error_rate)
+    print(f'[ai-server] experiment delay_ms={body.delay_ms} error_rate={body.error_rate}')
+    return {'enabled': True, **experiment}
+
+
 
 def yolo_detect(img):
     r = state['model'].predict(img, imgsz=IMGSZ, conf=CONF, verbose=False)[0]
@@ -72,6 +101,18 @@ async def predict(image: UploadFile = File(...), job_id: str = Form(...), reques
         raise HTTPException(503, 'model not loaded')
     if model_key != MODEL_KEY or model_version != MODEL_VERSION:
         raise HTTPException(409, f'model version mismatch: server={MODEL_VERSION}')
+    # [12-5] L07 실험 C: 일부러 늦추기 (없으면 0 기록)
+    if experiment['delay_ms']:
+        d0 = time.perf_counter()
+        await asyncio.sleep(experiment['delay_ms'] / 1000)
+        STAGE.labels('ai_delay').observe(time.perf_counter() - d0)
+    else:
+        STAGE.labels('ai_delay').observe(0)
+    # [12-5] 실험 D: 이 확률로 일부러 503 → Django는 AI_UNAVAILABLE로 FAILED 저장
+    if experiment['error_rate'] and random.random() < experiment['error_rate']:
+        FORCED_ERRORS.inc()
+        print(f'[ai-server] job={job_id[:8]} forced error')
+        raise HTTPException(503, 'forced error (experiment)')
     raw = await image.read()
     try:
         img = Image.open(io.BytesIO(raw)).convert('RGB')

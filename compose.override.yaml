@@ -41,6 +41,11 @@ services:
         exec celery -A config worker -l info
         --concurrency=$${CELERY_CONCURRENCY:-2} --hostname=worker@%h
 
+  # [12-5] 실험 C(지연)·D(오류) 조건을 POST /experiment로 바꿀 수 있게 함 (로컬 실험 전용)
+  ai-server:
+    environment:
+      EXPERIMENT_MODE: "1"
+
 volumes:
   prometheus_data:
   grafana_data:
