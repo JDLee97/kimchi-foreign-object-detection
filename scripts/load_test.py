@@ -68,7 +68,7 @@ def set_experiment(ai_base, key, delay_ms, error_rate):
                       headers={'X-Service-Key': key}, timeout=5)
     if r.status_code != 200:
         sys.exit(f'AI 서버 실험 조건 설정 실패 {r.status_code}: {r.text[:200]}\n'
-                 '→ compose.override.yaml의 EXPERIMENT_MODE, .env의 AI_SERVICE_KEY 확인')
+                 '→ 루트 .env의 EXPERIMENT_MODE=1 (바꾼 뒤 docker compose up -d ai-server), AI_SERVICE_KEY 확인')
 
 
 def pct(values, p):

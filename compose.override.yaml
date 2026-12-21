@@ -41,10 +41,11 @@ services:
         exec celery -A config worker -l info
         --concurrency=$${CELERY_CONCURRENCY:-2} --hostname=worker@%h
 
-  # [12-5] 실험 C(지연)·D(오류) 조건을 POST /experiment로 바꿀 수 있게 함 (로컬 실험 전용)
+  # [12-5] 실험 C(지연)·D(오류) 조건을 POST /experiment로 바꿀 수 있게 함
+  # 평소에는 꺼짐(0). 실험할 때만 루트 .env에 EXPERIMENT_MODE=1 → docker compose up -d ai-server
   ai-server:
     environment:
-      EXPERIMENT_MODE: "1"
+      EXPERIMENT_MODE: ${EXPERIMENT_MODE:-0}
 
 volumes:
   prometheus_data:

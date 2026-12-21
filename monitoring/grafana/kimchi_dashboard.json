@@ -1,4 +1,41 @@
 {
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "prometheus",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "12.1.1"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
   "annotations": {
     "list": [
       {
@@ -18,13 +55,13 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 1,
+  "id": null,
   "links": [],
   "panels": [
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -115,7 +152,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "bg7wdqsyun8cga"
+            "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
           "expr": "sum(rate(kimchi_worker_jobs_finished_total{job=\"worker\"}[1m]))",
@@ -132,7 +169,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -228,7 +265,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -349,7 +386,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -468,7 +505,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -562,7 +599,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -656,7 +693,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "bg7wdqsyun8cga"
+        "uid": "${DS_PROMETHEUS}"
       },
       "fieldConfig": {
         "defaults": {
@@ -709,7 +746,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "bg7wdqsyun8cga"
+            "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
           "exemplar": false,
