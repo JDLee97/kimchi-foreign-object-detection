@@ -4,3 +4,5 @@ python-multipart
 pillow
 # 실제 모델 추론 (교과 8 YOLO11)
 ultralytics
+# [12-5] Prometheus 측정 지표 (/metrics)
+prometheus-client==0.22.1

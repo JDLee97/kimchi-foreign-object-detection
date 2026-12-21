@@ -12,7 +12,11 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from metrics import STAGE
 
 MODEL_KEY = os.getenv('MODEL_KEY', 'kimchi')
 MODEL_VERSION = os.getenv('MODEL_VERSION', 'v1')
@@ -45,6 +49,12 @@ def health():
     return {'status': 'ok', 'model_key': MODEL_KEY, 'model_version': MODEL_VERSION}
 
 
+# [12-5] Prometheus 수집 주소 (monitoring/prometheus.yml job 'ai-server')
+@app.get('/metrics')
+def metrics():
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 
 def yolo_detect(img):
     r = state['model'].predict(img, imgsz=IMGSZ, conf=CONF, verbose=False)[0]
@@ -71,6 +81,7 @@ async def predict(image: UploadFile = File(...), job_id: str = Form(...), reques
     t0 = time.perf_counter()
     dets, valid = yolo_detect(img)
     ms = (time.perf_counter() - t0) * 1000
+    STAGE.labels('ai_pipeline').observe(ms / 1000)                 # [12-5] L06 실제 추론 시간
     print(f'[ai-server] job={job_id[:8]} req={request_id} dets={len(dets)} {ms:.0f}ms')
     return {
         'schema_version': '1', 'job_id': job_id, 'request_id': request_id,

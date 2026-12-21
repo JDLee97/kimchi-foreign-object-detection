@@ -15,7 +15,8 @@ environ.Env.read_env(BASE_DIR / '.env')
 # 개발용 키. 실제 배포 때는 환경 변수로 바꿔야 함 (startproject가 만든 값 그대로 써도 됨)
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-only-change-me')   # [11회차] Docker에서는 .env 값 사용
 DEBUG = True
-ALLOWED_HOSTS = []
+# [12-5] 'django' = Prometheus가 Docker 내부에서 django:8000/metrics로 접속할 때의 Host
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'django']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -33,6 +34,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'inspections.metrics.HttpMetricsMiddleware',      # [12-5] L01 검사 접수 건수
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

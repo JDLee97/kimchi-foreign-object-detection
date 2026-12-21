@@ -27,6 +27,20 @@ services:
     depends_on:
       - prometheus
 
+  # [12-5] Worker 측정값 합산 준비 + 9101 포트 (config/celery.py)
+  # - CELERY_CONCURRENCY: 동시에 처리하는 작업 수. 실험 A~D 동안 같은 값 유지 (.env, 기본 2)
+  worker:
+    environment:
+      PROMETHEUS_MULTIPROC_DIR: /tmp/worker-prometheus
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /tmp/worker-prometheus &&
+        rm -f /tmp/worker-prometheus/*.db &&
+        exec celery -A config worker -l info
+        --concurrency=$${CELERY_CONCURRENCY:-2} --hostname=worker@%h
+
 volumes:
   prometheus_data:
   grafana_data:

@@ -2,6 +2,8 @@ from django.urls import include, path
 
 from accounts import web as aweb
 from inspections import web as iweb
+from inspections.metrics import metrics_view
+from inspections.pipeline_metrics import pipeline_metrics
 
 urlpatterns = [
     # API
@@ -14,4 +16,7 @@ urlpatterns = [
     path('ready/', aweb.ready_page),
     path('inspect/photo/', iweb.photo_page),
     path('inspect/today/', iweb.today_page),
+    # [12-5] Prometheus 수집 주소 (monitoring/prometheus.yml)
+    path('metrics', metrics_view),
+    path('pipeline-metrics', pipeline_metrics),
 ]
