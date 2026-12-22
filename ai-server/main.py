@@ -11,6 +11,7 @@ import io
 import os
 import random
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
@@ -101,6 +102,8 @@ async def predict(image: UploadFile = File(...), job_id: str = Form(...), reques
         raise HTTPException(503, 'model not loaded')
     if model_key != MODEL_KEY or model_version != MODEL_VERSION:
         raise HTTPException(409, f'model version mismatch: server={MODEL_VERSION}')
+    start = datetime.now(timezone(timedelta(hours=9)))              # [구간 로그] KST, 목록은 log.md
+    p0 = time.perf_counter()
     # [12-5] L07 실험 C: 일부러 늦추기 (없으면 0 기록)
     if experiment['delay_ms']:
         d0 = time.perf_counter()
@@ -111,8 +114,9 @@ async def predict(image: UploadFile = File(...), job_id: str = Form(...), reques
     # [12-5] 실험 D: 이 확률로 일부러 503 → Django는 AI_UNAVAILABLE로 FAILED 저장
     if experiment['error_rate'] and random.random() < experiment['error_rate']:
         FORCED_ERRORS.inc()
-        print(f'[ai-server] job={job_id[:8]} forced error')
+        print(f'[ai-server] event=ai_forced_error job_id={job_id}')
         raise HTTPException(503, 'forced error (experiment)')
+    r0 = time.perf_counter()
     raw = await image.read()
     try:
         img = Image.open(io.BytesIO(raw)).convert('RGB')
@@ -123,7 +127,9 @@ async def predict(image: UploadFile = File(...), job_id: str = Form(...), reques
     dets, valid = yolo_detect(img)
     ms = (time.perf_counter() - t0) * 1000
     STAGE.labels('ai_pipeline').observe(ms / 1000)                 # [12-5] L06 실제 추론 시간
-    print(f'[ai-server] job={job_id[:8]} req={request_id} dets={len(dets)} {ms:.0f}ms')
+    print(f'[ai-server] event=ai_predicted job_id={job_id} start={start.isoformat(timespec="milliseconds")} '
+          f'delay_ms={(r0 - p0) * 1000:.1f} read_image_ms={(t0 - r0) * 1000:.1f} inference_ms={ms:.1f} '
+          f'ai_total_ms={(time.perf_counter() - p0) * 1000:.1f} req={request_id} dets={len(dets)}')
     return {
         'schema_version': '1', 'job_id': job_id, 'request_id': request_id,
         'model_key': MODEL_KEY, 'model_version': MODEL_VERSION,

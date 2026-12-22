@@ -35,9 +35,11 @@ def run_inspection(job_id):
         log.info('작업 건너뜀 job=%s', job_id)
         return
     # [12-5] L04 작업 대기시간: Redis에 들어간 뒤 워커가 꺼내기까지
-    STAGE.labels('queue_wait').observe(max(0.0, (timezone.now() - job.created_at).total_seconds()))
+    queue_wait = max(0.0, (timezone.now() - job.created_at).total_seconds())
+    STAGE.labels('queue_wait').observe(queue_wait)
     try:
-        services._run_and_save(job, job.ai_model, services.job_image_path(job))
+        services._run_and_save(job, job.ai_model, services.job_image_path(job),
+                               queue_wait_ms=queue_wait * 1000)
     except services.ServiceError as e:      # AI 실패 → Job은 이미 FAILED로 저장됨 (화면은 조회로 확인)
         log.info('AI 단계 실패 job=%s code=%s', job_id, e.error_code)
     finally:                                # 성공·AI 실패·저장 실패(예외) 모두 집계
