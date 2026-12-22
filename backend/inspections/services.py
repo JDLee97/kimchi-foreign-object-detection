@@ -31,6 +31,19 @@ STALE_AFTER = timedelta(minutes=2)   # 03_01 4.1절 (제안)
 MODEL_KEY = 'kimchi'                 # 03 2절: P0는 model_key 하나
 
 
+# ------------------------------------------------------------ [구간 로그] 목록은 log.md
+def log_event(event, job_id, **values):
+    """event=... job_id=... 이름=값 한 줄. 시각은 KST, 시간(_ms)은 ms"""
+    parts = [f'event={event}', f'job_id={job_id}']
+    for k, v in values.items():
+        if hasattr(v, 'isoformat'):
+            v = timezone.localtime(v).isoformat(timespec='milliseconds')
+        elif isinstance(v, float):
+            v = round(v, 1)
+        parts.append(f'{k}={"-" if v is None else v}')
+    log.info(' '.join(parts))
+
+
 # ------------------------------------------------------------ 오류 → HTTP 응답
 @dataclass
 class ServiceError(Exception):
@@ -108,8 +121,11 @@ def _active_model():
 
 
 # ------------------------------------------------------------ API-08 사진 검사
-def submit_inspection(user, upload, request_id):
+def submit_inspection(user, upload, request_id, request_start=None):
     """반환: (http_status, job)  /  실패: ServiceError"""
+    t0 = time.perf_counter()
+    request_start = request_start or timezone.now()
+    receive_ms = (timezone.now() - request_start).total_seconds() * 1000
     ext = validate_image(upload)                                   # 1
     image_hash = sha256_of(upload)                                 # 2
     job = _existing_job(user, request_id, image_hash)
@@ -117,6 +133,7 @@ def submit_inspection(user, upload, request_id):
         return 200, job                                            # 같은 요청 재전송
     model = _active_model()
 
+    t1 = time.perf_counter()
     # ③ 원본 저장 + ④ Job 생성(PROCESSING)·commit
     now = timezone.now()
     job = InspectionJob(request_id=request_id, user=user, image_hash=image_hash,
@@ -128,6 +145,7 @@ def submit_inspection(user, upload, request_id):
         for chunk in upload.chunks():
             f.write(chunk)
     job.input_ref = str(rel)
+    t2 = time.perf_counter()
     try:
         with transaction.atomic():
             job.save(force_insert=True)
@@ -136,6 +154,10 @@ def submit_inspection(user, upload, request_id):
         job = _existing_job(user, request_id, image_hash)
         return 200, job
 
+    t3 = time.perf_counter()
+    log_event('request_accepted', job.id, request_start=request_start, receive_ms=receive_ms,
+              validate_ms=(t1 - t0) * 1000, save_file_ms=(t2 - t1) * 1000,
+              create_job_ms=(t3 - t2) * 1000, accept_total_ms=receive_ms + (t3 - t0) * 1000)
     return _dispatch(job, model)                                   # 5~7
 
 
@@ -177,30 +199,63 @@ def _dispatch(job, model):
     if settings.INSPECTION_ASYNC:
         from .tasks import run_inspection      # tasks.py가 services를 import → 순환 방지
         # commit이 끝난 뒤 등록 (워커가 아직 저장 안 된 Job을 찾지 않도록)
-        transaction.on_commit(lambda: run_inspection.delay(str(job.id)))
+        def enqueue():
+            t0 = time.perf_counter()
+            run_inspection.delay(str(job.id))
+            log_event('job_queued', job.id, enqueue_ms=(time.perf_counter() - t0) * 1000)
+
+        transaction.on_commit(enqueue)
         return 202, job
     _run_and_save(job, model, job_image_path(job))
     return 201, job
 
 
 # --------------------------------------------------------- ⑤ AI 호출 ~ ⑦ 저장
-def _run_and_save(job, model, image_path):
+def _run_and_save(job, model, image_path, queue_wait_ms=None):
+    """[구간 로그] 시작·끝 로그를 남기고 _run_steps 실행. 실패(예외)해도 끝 로그는 남음"""
+    ms = {'queue_wait_ms': queue_wait_ms, 'ai_http_ms': None, 'inference_ms': None, 'db_save_ms': None}
+    log_event('inspection_started', job.id, start=timezone.now(), queue_wait_ms=queue_wait_ms)
+    try:
+        _run_steps(job, model, image_path, ms)
+    finally:
+        _log_finished(job, ms)
+
+
+def _log_finished(job, ms):
+    status, code, end = job.status, job.error_code, job.finished_at
+    if status == JobStatus.PROCESSING:        # 조회 API가 먼저 INTERRUPTED 처리했을 수 있음 → DB 값 확인
+        try:
+            status, code, end = InspectionJob.objects.values_list(
+                'status', 'error_code', 'finished_at').get(pk=job.pk)
+        except Exception:                     # 로그 때문에 원래 오류가 가려지지 않게
+            pass
+    end = end or timezone.now()
+    log_event('inspection_finished', job.id, status=status, error_code=code,
+              job_created=job.created_at, end=end, **ms,
+              total_ms=(end - job.created_at).total_seconds() * 1000)
+
+
+def _run_steps(job, model, image_path, ms):
     t0 = time.perf_counter()
     try:
         resp = call_ai(image_path, job, model)                    # 트랜잭션 밖
         validate_ai_response(resp, job, model)
     except tuple(AI_FAIL_MAP) as e:
+        ms['ai_http_ms'] = (time.perf_counter() - t0) * 1000
         code, http, msg = AI_FAIL_MAP[type(e)]
         fail_job(job, code, msg)
         raise ServiceError(http, code, msg, job=job, request_id=job.request_id)
     ai_ms = (time.perf_counter() - t0) * 1000
+    ms.update(ai_http_ms=ai_ms, inference_ms=resp['inference_ms'])
     STAGE.labels('ai_http').observe(ai_ms / 1000)                  # [12-5] L05
 
     decision, reasons, top_label, top_conf = decide(resp, model)   # ⑥ 판정
     try:
         t1 = time.perf_counter()
         save_result(job, model, resp, decision, reasons, top_label, top_conf, ai_ms)  # ⑦
-        STAGE.labels('db_save').observe(time.perf_counter() - t1)  # [12-5] L08
+        db_save = time.perf_counter() - t1
+        ms['db_save_ms'] = db_save * 1000
+        STAGE.labels('db_save').observe(db_save)                   # [12-5] L08
     except Exception:
         log.exception('결과 저장 실패 job=%s', job.id)
         fail_job(job, 'SAVE_FAILED', '결과 저장에 실패했습니다')

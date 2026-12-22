@@ -46,11 +46,13 @@ class InspectionViewSet(viewsets.GenericViewSet):
 
     # API-08 POST /api/inspections/
     def create(self, request):
+        request_start = timezone.now()                    # [구간 로그] 추론 요청 시작 시각
         s = InspectionCreateSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         try:
             code, job = services.submit_inspection(
-                request.user, s.validated_data['image'], s.validated_data['request_id'])
+                request.user, s.validated_data['image'], s.validated_data['request_id'],
+                request_start=request_start)
         except services.ServiceError as e:
             return error_response(e)
         return Response(JobSerializer(job).data, status=code)
