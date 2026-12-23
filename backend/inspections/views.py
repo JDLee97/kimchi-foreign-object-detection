@@ -19,7 +19,7 @@ from accounts.permissions import IsActiveAccount, IsOperator
 from rest_framework.response import Response
 
 from . import services
-from .models import InspectionJob
+from .models import InferenceEvent, InspectionJob, SourceMode
 from .serializers import InspectionCreateSerializer, JobSerializer, RetrySerializer
 
 KST = ZoneInfo('Asia/Seoul')
@@ -74,17 +74,19 @@ class InspectionViewSet(viewsets.GenericViewSet):
     # API-11 GET /api/inspections/today/
     @action(detail=False, methods=['get'])
     def today(self, request):
-        services.fail_stale_jobs(request.user)
+        # 본인 실시간 검사만 셈 (프레임 1장 = 1건). 실패·처리 중은 저장되는 값이 없어 null
         start, end = self._today_range()
-        c = self.get_queryset().filter(created_at__gte=start, created_at__lt=end).aggregate(
+        c = InferenceEvent.objects.filter(
+            session__user=request.user, source_mode=SourceMode.LIVE,
+            occurred_at__gte=start, occurred_at__lt=end,
+        ).aggregate(
             total=Count('id'),
-            ok=Count('id', filter=Q(status='SUCCESS', inferenceevent__ai_decision='OK')),
-            ng=Count('id', filter=Q(status='SUCCESS', inferenceevent__ai_decision='NG')),
-            unknown=Count('id', filter=Q(status='SUCCESS', inferenceevent__ai_decision='UNKNOWN')),
-            failed=Count('id', filter=Q(status='FAILED')),
-            in_progress=Count('id', filter=Q(status='PROCESSING')),
+            ok=Count('id', filter=Q(ai_decision='OK')),
+            ng=Count('id', filter=Q(ai_decision='NG')),
+            unknown=Count('id', filter=Q(ai_decision='UNKNOWN')),
         )
         return Response({'date': start.date().isoformat(), 'timezone': 'Asia/Seoul', **c,
+                         'failed': None, 'in_progress': None,
                          'as_of': timezone.now().strftime('%Y-%m-%dT%H:%M:%SZ')})
 
     # API-12 POST /api/inspections/{id}/retry/

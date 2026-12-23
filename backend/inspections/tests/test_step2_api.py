@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from inspections import services
-from inspections.models import AiModel, DetectionResult, InferenceEvent, InspectionJob
+from inspections.models import AiModel, DetectionResult, Device, InferenceEvent, InspectionJob, LiveSession
 
 from . import fake_ai
 from .fake_ai import patch_ai
@@ -150,32 +150,32 @@ class InspectionApiTest(APITestCase):
 
     # V21 당일 현황 합계식 / V22 KST 경계
     def test_V21_V22_today(self):
-        for i, n in enumerate(['a', 'b', 'c', 'd', 'e', 'ok1', 'ok2', 'ok3', 'ok4', 'ok5']):
-            self.post(f'{n}.jpg', f'r{i}', color=(i * 20, 0, 0))
-        # 바꿔 넣기: NG 5 → NG2, UNKNOWN1, FAILED1, PROCESSING1
-        jobs = list(InspectionJob.objects.filter(inferenceevent__ai_decision='NG').order_by('created_at'))
-        InferenceEvent.objects.filter(job=jobs[2]).update(ai_decision='UNKNOWN')
-        for j in jobs[3:5]:
-            DetectionResult.objects.filter(event__job=j).delete()
-            InferenceEvent.objects.filter(job=j).delete()
-        InspectionJob.objects.filter(pk=jobs[3].pk).update(status='FAILED', error_code='AI_TIMEOUT')
-        InspectionJob.objects.filter(pk=jobs[4].pk).update(status='PROCESSING', finished_at=None)
-        # 다른 사람 Job은 안 셈
-        other = operator('worker02')
-        InspectionJob.objects.create(request_id='x', user=other, input_ref='x', image_hash='x',
-                                     ai_model_id=1)
-        # KST 경계: 어제 23:59 Job은 안 셈 (V22)
-        kst = ZoneInfo('Asia/Seoul')
+        def live(user, decision, at=None, status='ENDED'):
+            s = LiveSession.objects.create(user=user, device=device, ai_model_id=1)
+            if status == 'ENDED':
+                LiveSession.objects.filter(pk=s.pk).update(status=status, ended_at=timezone.now())
+            return InferenceEvent.objects.create(
+                session=s, source_mode='LIVE', ai_model_id=1, model_version='v1', rule_version='r2',
+                ai_decision=decision, detection_count=0, image_width=640, image_height=480,
+                inference_ms=1, occurred_at=at or timezone.now())
+        device = Device.objects.create(camera_ref='CAM-01', display_ref='1번')
+        self.assertEqual({k: v for k, v in self.client.get(f'{URL}today/').data.items()
+                          if k not in ('date', 'as_of')},
+                         {'timezone': 'Asia/Seoul', 'total': 0, 'ok': 0, 'ng': 0, 'unknown': 0,
+                          'failed': None, 'in_progress': None})
+        for d in ['OK'] * 3 + ['NG'] * 2 + ['UNKNOWN']:
+            live(self.user, d)
+        self.post('ng.jpg')                                   # 사진 검사는 안 셈
+        live(operator('worker02'), 'NG')                      # 다른 작업자는 안 셈
+        kst = ZoneInfo('Asia/Seoul')                          # KST 경계 (V22)
         today0 = datetime.combine(timezone.now().astimezone(kst).date(), datetime.min.time(), tzinfo=kst)
-        y = InspectionJob.objects.create(request_id='y', user=self.user, input_ref='y',
-                                         image_hash='y', ai_model_id=1)
-        InspectionJob.objects.filter(pk=y.pk).update(
-            created_at=today0 - timedelta(minutes=1), status='FAILED', error_code='AI_TIMEOUT',
-            finished_at=today0)
+        live(self.user, 'NG', at=today0 - timedelta(seconds=1))
+        live(self.user, 'NG', at=today0 + timedelta(days=1))
+        live(self.user, 'NG', at=today0)
+        live(self.user, 'OK', status='RUNNING')               # 진행 중인 검사도 셈
         r = self.client.get(f'{URL}today/').data
-        self.assertEqual((r['total'], r['ok'], r['ng'], r['unknown'], r['failed'], r['in_progress']),
-                         (10, 5, 2, 1, 1, 1))
-        self.assertEqual(r['total'], r['ok'] + r['ng'] + r['unknown'] + r['failed'] + r['in_progress'])
+        self.assertEqual((r['date'], r['total'], r['ok'], r['ng'], r['unknown'], r['failed'], r['in_progress']),
+                         (today0.date().isoformat(), 8, 4, 3, 1, None, None))
 
     # V20 새로고침 → API-10이 최근 Job
     def test_V20_current(self):
