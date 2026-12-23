@@ -1,0 +1,5 @@
+# 조각김치 Kubernetes 배포 (13회차) — 실습 공간
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-lab

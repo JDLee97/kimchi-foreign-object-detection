@@ -1,0 +1,20 @@
+# 일반 설정값 (compose.yaml의 environment + 루트 .env 중 비밀이 아닌 값)
+# 비밀값(SECRET_KEY, DB_NAME·USER·PASSWORD, AI_SERVICE_KEY, GRAFANA_ADMIN_PASSWORD)은
+# 저장소가 공개라서 이 파일에 적지 않고, 루트 .env로 kimchi-secret을 직접 만든다 (실행 순서 5-2)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kimchi-config
+  namespace: ai-lab
+data:
+  # Django·Worker → DB (03-postgres.yaml의 Service 이름 db)
+  DB_ENGINE: postgresql
+  DB_HOST: db
+  DB_PORT: "5432"
+  # Django·Worker → Redis (04-redis.yaml의 Service 이름 redis)
+  CELERY_BROKER_URL: redis://redis:6379/0
+  INSPECTION_ASYNC: "true"
+  # Worker → FastAPI (05-ai.yaml의 Service 이름 ai-server)
+  AI_SERVER_URL: http://ai-server:8001
+  # Worker 한 개가 동시에 처리하는 작업 수
+  CELERY_CONCURRENCY: "2"
