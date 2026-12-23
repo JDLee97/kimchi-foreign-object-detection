@@ -1,0 +1,4 @@
+# 기존 AI 이미지에 모델 파일만 더한 Kubernetes용 이미지
+# (Compose는 모델을 PC 폴더에서 연결하지만, Minikube 안에서는 PC 폴더가 보이지 않음)
+FROM kimchi-ai:1.0
+COPY final_best.pt /app/models/final_best.pt

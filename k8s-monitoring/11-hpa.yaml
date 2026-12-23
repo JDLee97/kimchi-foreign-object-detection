@@ -1,0 +1,23 @@
+# (심화) CPU 사용량에 따라 AI Pod를 1~2개로 자동 조절. 11단락에서만 적용
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ai-server
+  namespace: ai-lab
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-server
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 50      # CPU 요청량 500m의 50% = 평균 250m
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
