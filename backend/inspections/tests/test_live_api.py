@@ -14,6 +14,7 @@ from django.db import close_old_connections, connection
 from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 from kombu.exceptions import OperationalError
+from prometheus_client import REGISTRY
 from redis.exceptions import ConnectionError as RedisConnectionError
 from rest_framework.test import APIClient, APITestCase
 
@@ -277,6 +278,40 @@ class LiveApiTest(APITestCase):
             self.assertEqual(Device.objects.get().last_connected_at > old, updated)      # 연결됐을 때만 갱신
         for body in ({'camera_status': 'WRONG'}, {}):
             self.assertError(self.client.patch(url, body, format='json'), 400, 'VALIDATION_ERROR')
+
+    # ------------------------------------------------------------ 구간 로그·지표
+    def test_live_logs_and_metrics(self):
+        def value(name, **labels):
+            return REGISTRY.get_sample_value(name, labels) or 0
+
+        def snapshot():
+            return [value('kimchi_live_frames_total', result='accepted'),
+                    value('kimchi_live_frames_total', result='queue_failed'),
+                    value('kimchi_live_frames_finished_total', outcome='success', error_code=''),
+                    value('kimchi_live_frames_finished_total', outcome='failure', error_code='AI_TIMEOUT'),
+                    value('kimchi_live_frames_finished_total', outcome='failure', error_code='SAVE_FAILED'),
+                    value('kimchi_live_stage_duration_seconds_count', stage='end_to_end'),
+                    value('kimchi_live_stage_duration_seconds_count', stage='db_save'),
+                    value('kimchi_stage_duration_seconds_count', stage='end_to_end')]     # 사진 검사 지표
+        sid = self.start().data['session_id']
+        before = snapshot()
+        with self.assertLogs('inspections', 'INFO') as cm:
+            eid = self.frame(sid, 'ng').data['event_id']
+            self.frame(sid, 'slow')
+            with patch.object(DetectionResult.objects, 'bulk_create', side_effect=RuntimeError('db')):
+                self.frame(sid, 'ng')
+            with patch.object(run_live_frame, 'delay', side_effect=OperationalError('down')):
+                self.frame(sid)
+        self.assertEqual([a - b for a, b in zip(snapshot(), before)], [3, 1, 1, 1, 1, 3, 1, 0])
+        lines = [r.getMessage() for r in cm.records]
+        mine = [m for m in lines if f'job_id={eid} session_id={sid} ' in m]
+        self.assertEqual([m.split()[0] for m in mine],
+                         ['event=live_frame_accepted', 'event=live_frame_started',
+                          'event=live_frame_finished', 'event=live_frame_queued'])   # 바로 실행이라 queued가 마지막
+        self.assertRegex(mine[2], r'status=SUCCESS error_code=- decision=NG .*ai_http_ms=\d.* total_ms=\d')
+        for code in ('AI_TIMEOUT', 'SAVE_FAILED'):
+            self.assertTrue(any(f'status=FAILED error_code={code} decision=-' in m for m in lines), code)
+        self.assertTrue(any('event=live_queue_failed' in m for m in lines))
 
 
 @skipUnless(connection.vendor == 'postgresql', '동시 요청은 PostgreSQL에서만 시험')

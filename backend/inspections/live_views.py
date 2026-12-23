@@ -70,9 +70,10 @@ class LiveSessionViewSet(viewsets.GenericViewSet):
     # API-19 POST /api/live-sessions/{id}/frames/
     @action(detail=True, methods=['post'])
     def frames(self, request, pk=None):
+        request_start = timezone.now()                    # [구간 로그]
         session = self.get_object()
         data = self._valid(FrameSerializer)
-        event_id = live_services.submit_frame(session, data['image'], data['captured_at'])
+        event_id = live_services.submit_frame(session, data['image'], data['captured_at'], request_start)
         return Response({'event_id': event_id, 'session_id': session.id, 'status': 'ACCEPTED',
                          'captured_at': utc(data['captured_at'])}, status=202)
 

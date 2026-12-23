@@ -3,7 +3,9 @@
 - 접수(Django): 프레임을 임시 파일로 저장 → Redis 등록 → 202 + event_id
 - 추론(워커)  : AI 호출 → 판정 → inference_event 저장. 판정 규칙은 사진 검사(services.py)와 같음
 - AI 오류·시간 초과면 결과를 저장하지 않고 다음 프레임을 처리 (03 DR-03)
+- 로그의 job_id 자리에는 event_id를 넣음 (ai-server 로그와 이어 보기, 목록은 log.md)
 """
+import time
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -20,9 +22,10 @@ from accounts.models import User
 
 from . import services
 from .ai_client import call_ai
+from .metrics import LIVE_FINISHED, LIVE_FRAMES, LIVE_STAGE
 from .models import (CameraStatus, Decision, DetectionResult, Device, InferenceEvent,
                      LiveSession, SessionStatus, SourceMode)
-from .services import ServiceError, log
+from .services import ServiceError, log, log_event
 
 TMP_DIR = Path('live') / 'tmp'       # 추론이 끝나면 지우는 프레임 (MEDIA_ROOT 기준)
 
@@ -65,10 +68,12 @@ def current_session(user):
 
 
 # ------------------------------------------------------------ API-19 프레임 접수
-def submit_frame(session, upload, captured_at):
+def submit_frame(session, upload, captured_at, request_start):
     """반환: event_id. 워커가 이 값을 inference_event.id로 저장"""
     if session.status != SessionStatus.RUNNING:
         raise ServiceError(409, 'SESSION_NOT_RUNNING', '종료된 검사입니다')
+    t0 = time.perf_counter()
+    receive_ms = (timezone.now() - request_start).total_seconds() * 1000
     if services.validate_image(upload) != 'jpg':
         raise ServiceError(400, 'INVALID_IMAGE', 'JPEG 프레임만 보낼 수 있습니다')
 
@@ -80,13 +85,22 @@ def submit_frame(session, upload, captured_at):
         with open(path, 'wb') as f:
             for chunk in upload.chunks():
                 f.write(chunk)
-        run_live_frame.delay(event_id, session.pk, captured_at.isoformat())
+        t1 = time.perf_counter()
+        log_event('live_frame_accepted', event_id, session_id=session.pk, request_start=request_start,
+                  captured_at=captured_at, receive_ms=receive_ms, accept_total_ms=receive_ms + (t1 - t0) * 1000)
+        run_live_frame.delay(event_id, session.pk, captured_at.isoformat(), timezone.now().isoformat())
     except (BrokerError, RedisError) as e:
         path.unlink(missing_ok=True)
+        LIVE_FRAMES.labels('queue_failed').inc()
+        log_event('live_queue_failed', event_id, session_id=session.pk, error_code='QUEUE_UNAVAILABLE',
+                  enqueue_ms=(time.perf_counter() - t1) * 1000)
         raise ServiceError(503, 'QUEUE_UNAVAILABLE', '작업 대기열에 연결할 수 없습니다') from e
     except Exception:
         path.unlink(missing_ok=True)
         raise
+    LIVE_FRAMES.labels('accepted').inc()
+    log_event('live_frame_queued', event_id, session_id=session.pk,
+              enqueue_ms=(time.perf_counter() - t1) * 1000)
     return event_id
 
 
@@ -95,23 +109,53 @@ def frame_path(event_id):
 
 
 # ------------------------------------------------------------ 워커: AI 호출 ~ 저장
-def process_frame(event_id, session, captured_at):
-    """임시 프레임은 성공·실패와 관계없이 지움"""
+def process_frame(event_id, session, captured_at, accepted_at):
+    """성공·실패와 관계없이 임시 프레임을 지우고 끝 로그·지표를 남김"""
     path = frame_path(event_id)
+    start = timezone.now()
+    queue_wait = max(0.0, (start - accepted_at).total_seconds())
+    ms = {'queue_wait_ms': queue_wait * 1000, 'ai_http_ms': None, 'inference_ms': None, 'db_save_ms': None}
+    LIVE_STAGE.labels('queue_wait').observe(queue_wait)
+    log_event('live_frame_started', event_id, session_id=session.pk, start=start,
+              queue_wait_ms=ms['queue_wait_ms'])
+    decision, error_code = None, 'UNKNOWN'               # 예상 못 한 예외면 UNKNOWN으로 남음
     try:
-        # call_ai·validate_ai_response의 job 자리에 event_id를 넣음 (04 API-13)
-        ref = SimpleNamespace(id=event_id, request_id=event_id)
-        model = session.ai_model
-        try:
-            resp = call_ai(path, ref, model)
-            services.validate_ai_response(resp, ref, model)
-        except tuple(services.AI_FAIL_MAP) as e:
-            log.info('실시간 AI 단계 실패 event=%s session=%s code=%s',
-                     event_id, session.pk, services.AI_FAIL_MAP[type(e)][0])
-            return
-        save_live_result(event_id, session, resp, captured_at, path)
+        decision, error_code = _predict_and_save(event_id, session, captured_at, path, ms)
     finally:
         path.unlink(missing_ok=True)
+        end = timezone.now()
+        total = max(0.0, (end - accepted_at).total_seconds())
+        LIVE_FINISHED.labels('failure' if error_code else 'success', error_code or '').inc()
+        LIVE_STAGE.labels('end_to_end').observe(total)
+        log_event('live_frame_finished', event_id, session_id=session.pk,
+                  status='FAILED' if error_code else 'SUCCESS', error_code=error_code, decision=decision,
+                  accepted_at=accepted_at, end=end, **ms, total_ms=total * 1000)
+
+
+def _predict_and_save(event_id, session, captured_at, path, ms):
+    """반환: (판정, 오류 코드). 실패하면 결과를 저장하지 않음"""
+    # call_ai·validate_ai_response의 job 자리에 event_id를 넣음 (04 API-13)
+    ref = SimpleNamespace(id=event_id, request_id=event_id)
+    model = session.ai_model
+    t0 = time.perf_counter()
+    try:
+        resp = call_ai(path, ref, model)
+        services.validate_ai_response(resp, ref, model)
+    except tuple(services.AI_FAIL_MAP) as e:
+        ms['ai_http_ms'] = (time.perf_counter() - t0) * 1000
+        return None, services.AI_FAIL_MAP[type(e)][0]
+    t1 = time.perf_counter()
+    ms.update(ai_http_ms=(t1 - t0) * 1000, inference_ms=resp['inference_ms'])
+    LIVE_STAGE.labels('ai_http').observe(t1 - t0)
+    try:
+        decision = save_live_result(event_id, session, resp, captured_at, path)
+    except Exception:
+        log.exception('실시간 결과 저장 실패 event=%s session=%s', event_id, session.pk)
+        return None, 'SAVE_FAILED'
+    db_save = time.perf_counter() - t1
+    ms['db_save_ms'] = db_save * 1000
+    LIVE_STAGE.labels('db_save').observe(db_save)
+    return decision, None
 
 
 def save_live_result(event_id, session, resp, captured_at, path):
@@ -138,6 +182,7 @@ def save_live_result(event_id, session, resp, captured_at, path):
         if result_ref:                                   # 결과가 없으면 증빙도 남기지 않음
             (Path(settings.MEDIA_ROOT) / result_ref).unlink(missing_ok=True)
         raise
+    return decision
 
 
 def save_evidence(event_id, session, path):

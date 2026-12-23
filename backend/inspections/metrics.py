@@ -29,6 +29,19 @@ STAGE = Histogram(
     ['stage'],
     buckets=(.005, .01, .05, .1, .25, .5, 1, 2, 5, 10, 30, 60, 120, 300, 600))
 
+# 실시간 검사 (API-19). 사진 검사 지표와 섞이지 않게 따로 셈
+LIVE_FRAMES = Counter(
+    'kimchi_live_frames_total', '실시간 프레임 접수 수 (accepted / queue_failed)',
+    ['result'])
+LIVE_FINISHED = Counter(
+    'kimchi_live_frames_finished_total', '추론이 끝난 실시간 프레임 수',
+    ['outcome', 'error_code'])
+#   queue_wait, ai_http, db_save는 사진 검사와 같은 구간. end_to_end = 접수 ~ 결과 저장
+LIVE_STAGE = Histogram(
+    'kimchi_live_stage_duration_seconds', '실시간 프레임 구간별 시간',
+    ['stage'],
+    buckets=(.005, .01, .05, .1, .25, .5, 1, 2, 5, 10, 30, 60, 120, 300, 600))
+
 
 class HttpMetricsMiddleware:
     """L01: POST /api/inspections/ 응답이 202·201·200이면 접수 +1 (views.py는 그대로)"""

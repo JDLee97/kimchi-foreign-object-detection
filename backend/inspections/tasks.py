@@ -49,7 +49,8 @@ def run_inspection(job_id):
 
 
 @shared_task
-def run_live_frame(event_id, session_id, captured_at):
+def run_live_frame(event_id, session_id, captured_at, accepted_at):
     """실시간 프레임 1장 (API-19). 결과는 inference_event(id=event_id)로 저장"""
     session = LiveSession.objects.select_related('ai_model').get(pk=session_id)
-    live_services.process_frame(event_id, session, datetime.fromisoformat(captured_at))
+    live_services.process_frame(event_id, session, datetime.fromisoformat(captured_at),
+                                datetime.fromisoformat(accepted_at))
