@@ -46,7 +46,8 @@ async function apiFetch(url, options = {}, retried = false) {
   } catch (e) {
     return { ok: false, status: 0, data: null, error_code: 'NETWORK', message: '서버에 연결할 수 없습니다', job_id: null };
   }
-  if (res.status === 401 && !retried) {
+  // 로그인 실패(401)는 토큰 만료가 아님 → 갱신하지 않고 오류를 화면에 표시
+  if (res.status === 401 && !retried && !url.startsWith('/api/auth/')) {
     const rr = await refreshAccess();
     if (rr.ok) return apiFetch(url, options, true);
     location.href = '/login/';
