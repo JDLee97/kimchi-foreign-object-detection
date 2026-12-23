@@ -10,24 +10,25 @@ AI 검사 1건의 시작/끝 시각과 구간별 작업시간을 남기는 로�
 
 ## 1. 로그 위치
 
-줄 번호 기준: 2026-12-22, 브랜치 `feat/inspection-stage-log`
+줄 번호 기준: 2026-12-23, 브랜치 `fix/API-08-queue-unavailable`
 
 | 순서 | event | 파일:줄 | 함수 | 출력 컨테이너 | 뜻 | 추가한 날 |
 |---|---|---|---|---|---|---|
-| 1 | `request_accepted` | `backend/inspections/services.py:158` | `submit_inspection()` | django | 사진을 받아 Job 저장까지 끝남 | 2026-12-22 |
-| 2 | `job_queued` | `backend/inspections/services.py:205` | `_dispatch()` 안의 `enqueue()` | django | Redis 큐에 등록함 | 2026-12-22 |
-| 3 | `inspection_started` | `backend/inspections/services.py:217` | `_run_and_save()` | worker | worker가 작업을 꺼내 시작함 | 2026-12-22 |
+| 1 | `request_accepted` | `backend/inspections/services.py:160` | `submit_inspection()` | django | 사진을 받아 Job 저장까지 끝남 | 2026-12-22 |
+| 2 | `job_queued` | `backend/inspections/services.py:215` | `_dispatch()` | django | Redis 큐에 등록함 | 2026-12-22 |
+| 2 | `queue_failed` | `backend/inspections/services.py:211` | `_dispatch()` | django | Redis 큐 등록 실패 (`QUEUE_UNAVAILABLE`, 여기서 끝) | 2026-12-23 |
+| 3 | `inspection_started` | `backend/inspections/services.py:225` | `_run_and_save()` | worker | worker가 작업을 꺼내 시작함 | 2026-12-22 |
 | 4 | `ai_predicted` | `ai-server/main.py:130` | `predict()` | ai-server | 추론 성공 | 2026-12-22 (기존 print 변경) |
 | 4 | `ai_forced_error` | `ai-server/main.py:117` | `predict()` | ai-server | 실험용 강제 오류 | 2026-12-22 (기존 print 변경) |
-| 5 | `inspection_finished` | `backend/inspections/services.py:233` | `_log_finished()` | worker | 검사 끝 (성공·실패 모두). **구간별 시간 요약** | 2026-12-22 |
+| 5 | `inspection_finished` | `backend/inspections/services.py:241` | `_log_finished()` | worker | 검사 끝 (성공·실패 모두). **구간별 시간 요약** | 2026-12-22 |
 
 로그를 위해 함께 고친 곳
 
 | 파일:줄 | 내용 |
 |---|---|
-| `backend/inspections/services.py:35` | `log_event()`: 로그 한 줄을 만드는 공통 함수 |
+| `backend/inspections/services.py:37` | `log_event()`: 로그 한 줄을 만드는 공통 함수 |
 | `backend/inspections/views.py:49` | 요청 시작 시각 기록 |
-| `backend/inspections/tasks.py:38` | 메트릭용 큐 대기시간을 로그에도 전달 |
+| `backend/inspections/tasks.py:42` | 메트릭용 큐 대기시간을 로그에도 전달 |
 | `backend/config/settings.py:155` | `LOGGING`: INFO 로그를 콘솔에 출력 |
 
 ## 2. 남기는 값
@@ -41,6 +42,8 @@ AI 검사 1건의 시작/끝 시각과 구간별 작업시간을 남기는 로�
 | | `create_job_ms` | Job을 DB에 저장 |
 | | `accept_total_ms` | 접수 전체 |
 | `job_queued` | `enqueue_ms` | Redis에 등록하는 데 걸린 시간 |
+| `queue_failed` | `error_code` | 실패 코드 (`QUEUE_UNAVAILABLE`) |
+| | `enqueue_ms` | 등록을 시도하다 실패할 때까지 걸린 시간 |
 | `inspection_started` | `start` | worker 시작 시각 |
 | | `queue_wait_ms` | Job 생성 ~ worker 시작 (`enqueue_ms`가 일부 겹침) |
 | `ai_predicted` | `start` | ai-server 처리 시작 시각 |
@@ -90,3 +93,4 @@ docker compose logs --no-log-prefix worker | grep event=inspection_finished \
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-22 | 요청 시작/끝 시각과 구간별 작업시간 로그 최초 추가 |
+| 2026-12-23 | Redis 큐 등록 실패 로그 `queue_failed` 추가, 줄 번호 갱신 |
