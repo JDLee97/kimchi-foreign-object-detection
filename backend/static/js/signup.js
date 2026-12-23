@@ -19,12 +19,13 @@ $('check-username-btn').addEventListener('click', async () => {
 
 $('signup-btn').addEventListener('click', async () => {
   if ($('signup-password').value !== $('signup-password-confirm').value) { show('비밀번호가 일치하지 않습니다', true); return; }
+  if (!$('signup-email').value.trim()) { show('이메일을 입력하세요', true); return; }
   const btn = $('signup-btn');
   busy(btn, true);
   const r = await apiFetch('/api/auth/register/', { method: 'POST', body: {
     username: checkedName, password: $('signup-password').value,
     password_confirm: $('signup-password-confirm').value, name: $('signup-name').value,
-    phone: $('signup-phone').value, email: $('signup-email').value,
+    email: $('signup-email').value.trim(),
   }});
   busy(btn, false);
   if (r.status === 201) {

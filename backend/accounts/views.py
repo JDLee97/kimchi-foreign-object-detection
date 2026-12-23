@@ -62,8 +62,8 @@ class RegisterView(APIView):
         d = s.validated_data
         if User.objects.filter(username=d['username']).exists():
             return err(409, 'USERNAME_TAKEN', '이미 사용 중인 아이디입니다')
-        user = User(username=d['username'], name=d['name'], phone=d.get('phone'),
-                    email=d.get('email'))          # role NULL, PENDING, is_active False (모델 기본값)
+        user = User(username=d['username'], name=d['name'],
+                    email=d['email'])              # role NULL, PENDING, is_active False (모델 기본값)
         user.set_password(d['password'])
         try:
             user.save()

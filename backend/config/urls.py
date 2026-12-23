@@ -13,7 +13,6 @@ urlpatterns = [
     path('login/', aweb.login_page),
     path('signup/', aweb.signup_page),
     path('manage/users/', aweb.users_page),
-    path('ready/', aweb.ready_page),
     path('inspect/photo/', iweb.photo_page),
     path('inspect/today/', iweb.today_page),
     # [12-5] Prometheus 수집 주소 (monitoring/prometheus.yml)

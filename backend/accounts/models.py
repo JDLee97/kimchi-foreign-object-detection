@@ -9,7 +9,6 @@ from django.db.models import Q
 
 class Role(models.TextChoices):            # 03_01 3.2절 허용값
     OPERATOR = 'OPERATOR'
-    QUALITY_MANAGER = 'QUALITY_MANAGER'
     ADMIN = 'ADMIN'
 
 
@@ -22,12 +21,11 @@ class AccountStatus(models.TextChoices):   # 03_01 3.2절 허용값
 class User(AbstractUser):
     # 03 9절 표: AbstractUser 기본과 명세가 다른 3개
     is_active = models.BooleanField(default=False)
-    email = models.EmailField(max_length=254, null=True, blank=True)
+    email = models.EmailField(max_length=254)          # 03 T01: 가입 시 필수
     date_joined = None
 
     # 03 1절 표: 새로 만드는 필드
     name = models.CharField(max_length=50)
-    phone = models.CharField(max_length=20, null=True, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices, null=True, blank=True)
     account_status = models.CharField(max_length=10, choices=AccountStatus.choices,
                                       default=AccountStatus.PENDING)

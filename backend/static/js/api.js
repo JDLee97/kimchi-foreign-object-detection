@@ -63,5 +63,5 @@ async function logout() {
   location.href = '/login/';
 }
 
-const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/', QUALITY_MANAGER: '/ready/' };
-const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자', QUALITY_MANAGER: '품질관리자' };
+const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/' };
+const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자' };

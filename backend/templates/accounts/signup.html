@@ -12,10 +12,8 @@
   <input id="signup-password-confirm" type="password" autocomplete="new-password">
   <label for="signup-name">이름</label>
   <input id="signup-name">
-  <label for="signup-phone">연락처</label>
-  <input id="signup-phone" type="tel" placeholder="010-0000-0000">
-  <label for="signup-email">이메일 (연락처와 이메일 중 하나 이상)</label>
-  <input id="signup-email" type="email">
+  <label for="signup-email">이메일 (필수)</label>
+  <input id="signup-email" type="email" autocomplete="email" required>
   <p id="signup-message" class="msg"></p>
   <div class="row" style="justify-content:space-between;margin-top:12px">
     <a id="go-login" href="/login/">로그인으로</a>

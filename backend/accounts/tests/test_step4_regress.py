@@ -10,7 +10,10 @@ class RefreshWithoutCookieTest(APITestCase):
         self.assertEqual(self.client.post('/api/auth/logout/').status_code, 204)
 
     def test_pages_render(self):
-        for url in ['/login/', '/signup/', '/inspect/photo/', '/inspect/today/', '/manage/users/', '/ready/']:
+        for url in ['/login/', '/signup/', '/inspect/photo/', '/inspect/today/', '/manage/users/']:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)
             self.assertIn('csrftoken', r.cookies, url)
+
+    def test_ready_page_removed(self):
+        self.assertEqual(self.client.get('/ready/').status_code, 404)

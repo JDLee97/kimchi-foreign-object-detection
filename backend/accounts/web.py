@@ -20,8 +20,3 @@ def signup_page(request):
 def users_page(request):
     return render(request, 'accounts/users.html')          # S04
 
-
-@ensure_csrf_cookie
-def ready_page(request):
-    return render(request, 'accounts/ready.html')          # S15
-
