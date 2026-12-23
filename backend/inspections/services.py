@@ -16,7 +16,9 @@ from pathlib import Path
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from kombu.exceptions import OperationalError as BrokerError
 from PIL import Image, UnidentifiedImageError
+from redis.exceptions import RedisError
 
 from .ai_client import AiResponseInvalid, AiTimeout, AiUnavailable, call_ai
 from .metrics import STAGE                                          # [12-5] 구간별 시간
@@ -194,17 +196,23 @@ def job_image_path(job):
 def _dispatch(job, model):
     """API-08·12 공통. 반환: (http_status, job)
     - INSPECTION_ASYNC=True : commit 뒤 Redis에 등록 → 202 PROCESSING (워커가 ⑤~⑦)
+      등록 실패(Redis 연결 불가) → Job FAILED 저장, 503 QUEUE_UNAVAILABLE
     - False                 : 지금 바로 ⑤~⑦ → 201 결과
     """
     if settings.INSPECTION_ASYNC:
         from .tasks import run_inspection      # tasks.py가 services를 import → 순환 방지
-        # commit이 끝난 뒤 등록 (워커가 아직 저장 안 된 Job을 찾지 않도록)
-        def enqueue():
-            t0 = time.perf_counter()
+        # Job은 호출 전에 이미 commit됨 (워커가 아직 저장 안 된 Job을 찾지 않음)
+        # on_commit을 쓰지 않고 바로 등록 → 등록 실패를 여기서 잡아 503으로 응답
+        t0 = time.perf_counter()
+        try:
             run_inspection.delay(str(job.id))
-            log_event('job_queued', job.id, enqueue_ms=(time.perf_counter() - t0) * 1000)
-
-        transaction.on_commit(enqueue)
+        except (BrokerError, RedisError) as e:
+            code, msg = 'QUEUE_UNAVAILABLE', '작업 대기열에 연결할 수 없습니다'
+            log_event('queue_failed', job.id, error_code=code,
+                      enqueue_ms=(time.perf_counter() - t0) * 1000)
+            fail_job(job, code, msg)
+            raise ServiceError(503, code, msg, job=job, request_id=job.request_id) from e
+        log_event('job_queued', job.id, enqueue_ms=(time.perf_counter() - t0) * 1000)
         return 202, job
     _run_and_save(job, model, job_image_path(job))
     return 201, job
