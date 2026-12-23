@@ -82,17 +82,17 @@
 | [API-08](#api-08-사진-검사-접수) | 사진 검사 접수 | `POST` | `/api/inspections/` | FR-O-01, FR-O-02 | S03 | 작업자 | 완료 |
 | [API-09](#api-09-검사-상태결과-조회) | 검사 상태·결과 조회 | `GET` | `/api/inspections/{id}/` | FR-O-02, FR-O-03, FR-O-05 | S03 | 작업자 본인 | 완료 |
 | [API-10](#api-10-최근-본인-검사-조회) | 최근 본인 검사 조회 | `GET` | `/api/inspections/current/` | FR-O-05 | S03 | 작업자 | 완료 |
-| [API-11](#api-11-당일-검사-현황) | 당일 검사 현황 | `GET` | `/api/inspections/today/` | FR-O-06 | S05 | 작업자 | 수정 필요 |
+| [API-11](#api-11-당일-검사-현황) | 당일 검사 현황 | `GET` | `/api/inspections/today/` | FR-O-06 | S05 | 작업자 | 완료 |
 | [API-12](#api-12-재검사) | 재검사 | `POST` | `/api/inspections/{id}/retry/` | FR-O-05 | S03 | 작업자 본인 | 완료 |
 | [API-13](#api-13-ai-추론) | AI 추론 | `POST` | `/predict` | FR-O-02, FR-O-04 | 내부 | 내부 전용 | 수정 필요 |
 | [API-14](#api-14-ai-상태-확인) | AI 상태 확인 | `GET` | `/health` | FR-O-04 | 내부 | 내부 전용 | 수정 필요 |
 | [API-15](#api-15-원본-사진-조회) | 원본 사진 조회 | `GET` | `/api/inspections/{id}/image/` | FR-O-03 | S03 | 작업자 본인 | 완료 |
-| [API-16](#api-16-카메라-목록-조회) | 카메라 목록 조회 | `GET` | `/api/devices/` | FR-D-01, FR-O-07 | S04, S07 | 작업자, 관리자 | 예정 |
-| [API-17](#api-17-실시간-세션-시작) | 실시간 세션 시작 | `POST` | `/api/live-sessions/` | FR-O-07 | S04 | 작업자 | 예정 |
-| [API-18](#api-18-최근-세션결과-조회) | 최근 세션·결과 조회 | `GET` | `/api/live-sessions/current/` | FR-O-07, FR-O-08, FR-O-09 | S04 | 작업자 | 예정 |
-| [API-19](#api-19-실시간-프레임-접수) | 실시간 프레임 접수 | `POST` | `/api/live-sessions/{id}/frames/` | FR-O-08, FR-O-09 | S04 | 세션을 시작한 작업자 | 예정 |
-| [API-20](#api-20-실시간-세션-종료) | 실시간 세션 종료 | `POST` | `/api/live-sessions/{id}/end/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 예정 |
-| [API-21](#api-21-카메라-상태-변경재연결) | 카메라 상태 변경·재연결 | `PATCH` | `/api/live-sessions/{id}/camera-status/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 예정 |
+| [API-16](#api-16-카메라-목록-조회) | 카메라 목록 조회 | `GET` | `/api/devices/` | FR-D-01, FR-O-07 | S04, S07 | 작업자, 관리자 | 완료 |
+| [API-17](#api-17-실시간-세션-시작) | 실시간 세션 시작 | `POST` | `/api/live-sessions/` | FR-O-07 | S04 | 작업자 | 완료 |
+| [API-18](#api-18-최근-세션결과-조회) | 최근 세션·결과 조회 | `GET` | `/api/live-sessions/current/` | FR-O-07, FR-O-08, FR-O-09 | S04 | 작업자 | 완료 |
+| [API-19](#api-19-실시간-프레임-접수) | 실시간 프레임 접수 | `POST` | `/api/live-sessions/{id}/frames/` | FR-O-08, FR-O-09 | S04 | 세션을 시작한 작업자 | 완료 |
+| [API-20](#api-20-실시간-세션-종료) | 실시간 세션 종료 | `POST` | `/api/live-sessions/{id}/end/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 완료 |
+| [API-21](#api-21-카메라-상태-변경재연결) | 카메라 상태 변경·재연결 | `PATCH` | `/api/live-sessions/{id}/camera-status/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 완료 |
 | [API-22](#api-22-현황-조회) | 현황 조회 | `GET` | `/api/dashboard/daily/` | FR-A-03 | S06 | 관리자 | 예정 |
 | [API-23](#api-23-집계-실행) | 집계 실행 | `POST` | `/api/pipeline-runs/` | FR-D-02 | S07 | 관리자 | 예정 |
 | [API-24](#api-24-실행-이력게시-상태-조회) | 실행 이력·게시 상태 조회 | `GET` | `/api/pipeline-runs/` | FR-D-03, FR-D-04 | S07 | 관리자 | 예정 |
@@ -102,7 +102,7 @@
 | [API-28](#api-28-버전별-판정-분포-조회) | 버전별 판정 분포 조회 | `GET` | `/api/models/distribution/` | FR-A-04 | S08 | 관리자 | 예정 |
 | [API-29](#api-29-모델-활성화되돌리기) | 모델 활성화·되돌리기 | `POST` | `/api/models/{id}/activate/` | FR-A-05 | S08 | 관리자 | 예정 |
 
-구현은 2026-12-23 `main` 브랜치 기준이다. `수정 필요`는 동작하지만 이 문서와 다른 부분이 있는 API이며 각 상세에 변경 내용을 표시한다. `예정` API의 클래스명은 구현 시 달라질 수 있다.
+구현은 2026-12-23 `main` 브랜치 기준이며, API-11, 16~21은 `hasol` 브랜치 기준이다. `수정 필요`는 동작하지만 이 문서와 다른 부분이 있는 API이며 각 상세에 변경 내용을 표시한다. `예정` API의 클래스명은 구현 시 달라질 수 있다.
 
 ---
 
@@ -770,7 +770,7 @@ GET /api/inspections/today/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `inspections · InspectionViewSet.today` | 수정 필요: 사진 검사 기준 집계를 실시간 검사 기준으로 변경 | V21, V22, A11-401, A11-403 |
+| `inspections · InspectionViewSet.today` | 완료 | V21, V22, A11-401, A11-403 |
 
 #### API-12 재검사
 
@@ -1024,7 +1024,7 @@ GET /api/devices/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `DeviceViewSet.list` | 예정 | A16-200, A16-401 |
+| `inspections · DeviceViewSet.list` | 완료 | A16-200, A16-401 |
 
 #### API-17 실시간 세션 시작
 
@@ -1085,7 +1085,7 @@ POST /api/live-sessions/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `LiveSessionViewSet.create` | 예정 | A17-201, A17-400, A17-403, A17-409 |
+| `inspections · LiveSessionViewSet.create` | 완료 | A17-201, A17-400, A17-403, A17-409 |
 
 #### API-18 최근 세션·결과 조회
 
@@ -1153,7 +1153,7 @@ GET /api/live-sessions/current/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `LiveSessionViewSet.current` | 예정 | A18-200, A18-200-2 |
+| `inspections · LiveSessionViewSet.current` | 완료 | A18-200, A18-200-2 |
 
 #### API-19 실시간 프레임 접수
 
@@ -1208,7 +1208,7 @@ POST /api/live-sessions/{id}/frames/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `LiveSessionViewSet.frames` | 예정 | A19-202, A19-202-2, A19-NG, A19-404, A19-409, A19-503 |
+| `inspections · LiveSessionViewSet.frames` | 완료 | A19-202, A19-202-2, A19-NG, A19-404, A19-409, A19-503 |
 
 #### API-20 실시간 세션 종료
 
@@ -1255,7 +1255,7 @@ POST /api/live-sessions/{id}/end/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `LiveSessionViewSet.end` | 예정 | A20-200, A20-409 |
+| `inspections · LiveSessionViewSet.end` | 완료 | A20-200, A20-409 |
 
 #### API-21 카메라 상태 변경·재연결
 
@@ -1313,7 +1313,7 @@ PATCH /api/live-sessions/{id}/camera-status/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `LiveSessionViewSet.camera_status` | 예정 | A21-200, A21-200-2, A21-400 |
+| `inspections · LiveSessionViewSet.camera_status` | 완료 | A21-200, A21-200-2, A21-400 |
 
 ### 4.5 품질 현황
 
@@ -1796,3 +1796,4 @@ POST /api/models/{id}/activate/
 | --- | --- | --- |
 | v1.0 | 2026-12-23 | 최초 작성 (설계산출물 시트 확정본 기준) |
 | v1.1 | 2026-12-23 | 구현 현황 갱신: API-01, 06, 07, 08, 09, 10, 12 완료 |
+| v1.2 | 2026-12-23 | 구현 현황 갱신: API-11, 16~21 완료 |
