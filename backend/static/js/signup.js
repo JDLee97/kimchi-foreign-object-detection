@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const msg = $('signup-message');
 let checkedName = null;      // 중복 확인 통과한 아이디
 
-function show(text, isErr) { msg.textContent = text; msg.className = 'msg' + (isErr ? ' err' : ''); }
+function show(text, isErr) { msg.textContent = text; msg.className = 'msg ' + (isErr ? 'err' : 'ok'); }
 
 $('signup-username').addEventListener('input', () => {    // 아이디 바꾸면 확인 초기화
   checkedName = null; $('signup-btn').disabled = true; show('');

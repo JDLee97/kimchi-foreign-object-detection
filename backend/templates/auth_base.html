@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <link rel="icon" href="data:,">
-  <title>{% block title %}{% endblock %} | 김치 이물 검사</title>
+  <title>{% block title %}{% endblock %} | 조각김치 이물 검사기</title>
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
 </head>
 <body>
-  <main>{% block content %}{% endblock %}</main>
+  <div class="frame">
+    <header class="top"><span id="brand">조각김치 이물 검사기</span></header>
+    <main>{% block content %}{% endblock %}</main>
+  </div>
   <script src="{% static 'js/api.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

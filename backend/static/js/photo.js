@@ -56,7 +56,8 @@ async function render(job) {
   const counts = {};
   r.detections.forEach(d => counts[d.class_label] = (counts[d.class_label] || 0) + 1);
   const lines = r.detection_count === 0 ? ['검출된 이물 없음'] :
-    ['검출 ' + r.detection_count + '개'].concat(Object.entries(counts).map(([k, v]) => k + ' ' + v + '개'),
+    ['검출 ' + r.detection_count + '개'].concat(
+      Object.entries(counts).map(([k, v]) => '<span style="color:' + typeColor(k) + '">' + k + ' ' + v + '개</span>'),
       r.detections.map(d => '#' + d.detection_index + ' ' + d.class_label + ' ' + (d.confidence * 100).toFixed(0) + '%'));
   if (r.reasons.length) lines.push('사유: ' + r.reasons.map(x => REASON[x] || x).join(', '));
   $('result-details').innerHTML = lines.map(t => '<li>' + t + '</li>').join('');
@@ -82,7 +83,7 @@ function drawBoxes(r) {
   ctx.lineWidth = 3; ctx.font = '14px sans-serif';
   r.detections.forEach(d => {
     const [x1, y1, x2, y2] = d.bbox.map(v => v * s);
-    ctx.strokeStyle = r.ai_decision === 'NG' ? '#c62828' : '#a8741a';
+    ctx.strokeStyle = typeColor(d.class_label);
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
     ctx.fillStyle = ctx.strokeStyle; ctx.fillText(d.class_label, x1 + 4, y1 + 16);
   });

@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <link rel="icon" href="data:,">
-  <title>{% block title %}김치 이물 검사{% endblock %}</title>
+  <title>{% block title %}검사{% endblock %} | 조각김치 이물 검사기</title>
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
 </head>
 <body class="booting">
-  <!-- 공통 헤더 (05 1.3절 H1~H4) -->
-  <header class="top">
-    <a id="brand" href="#">김치 이물 검사</a>
+  <div class="frame">
+    <!-- 공통 헤더 (05 2.2절 H1~H4) -->
+    <header class="top">
+      <a id="brand" href="#">조각김치 이물 검사기</a>
+      <span id="user-label"></span>
+      <button id="logout-btn">로그아웃</button>
+    </header>
     <nav id="main-tabs">{% block tabs %}{% endblock %}</nav>
-    <span id="user-label"></span>
-    <button id="logout-btn" class="sub">로그아웃</button>
-  </header>
-  <main>{% block content %}{% endblock %}</main>
+    <main>{% block content %}{% endblock %}</main>
+  </div>
   <script src="{% static 'js/api.js' %}"></script>
   <script src="{% static 'js/auth.js' %}"></script>
   {% block scripts %}{% endblock %}

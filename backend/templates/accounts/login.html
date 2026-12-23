@@ -1,18 +1,18 @@
 {% extends 'auth_base.html' %}{% load static %}
 {% block title %}로그인{% endblock %}
 {% block content %}
-<!-- S01 로그인 (05 2절) -->
+<!-- S01 로그인 (05 2.3절) -->
 <section class="card narrow">
-  <h1>김치 이물 검사 로그인</h1>
+  <h1 style="text-align:center">로그인</h1>
   <label for="login-username">아이디</label>
-  <input id="login-username" type="text" autocomplete="username">
+  <input id="login-username" type="text" autocomplete="username" placeholder="아이디 입력">
   <label for="login-password">비밀번호</label>
-  <input id="login-password" type="password" autocomplete="current-password">
-  <p id="login-message" class="msg"></p>
-  <div class="row" style="justify-content:space-between;margin-top:12px">
-    <a id="go-signup" href="/signup/">회원가입</a>
+  <input id="login-password" type="password" autocomplete="current-password" placeholder="비밀번호 입력">
+  <div class="pair">
     <button id="login-btn">로그인</button>
+    <a id="go-signup" class="btn sub" href="/signup/">회원가입</a>
   </div>
+  <p id="login-message" class="msg"></p>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/login.js' %}"></script>{% endblock %}

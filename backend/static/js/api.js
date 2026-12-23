@@ -66,3 +66,11 @@ async function logout() {
 
 const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/' };
 const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자' };
+
+// 이물 유형 색: 유형마다 고정 (모델 클래스 순서대로 3색을 돌려 씀). S03·S04의 박스와 개수 목록이 같이 사용
+const DEFECT_TYPES = ['leaf_paper', 'plastic_stone_metal', 'branch', 'insect',
+  'rubber_glove_unused', 'disease_browning', 'green_onion_pepper'];
+function typeColor(label) {
+  const n = Math.max(0, DEFECT_TYPES.indexOf(label)) % 3 + 1;
+  return getComputedStyle(document.documentElement).getPropertyValue('--type-' + n).trim();
+}
