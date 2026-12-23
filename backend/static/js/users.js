@@ -11,8 +11,8 @@ async function load() {
   if (!r.ok) { msg('불러오지 못했습니다', true); return; }
   msg(r.data.count ? '' : '표시할 데이터가 없습니다');
   $('user-list').innerHTML = r.data.results.map(u => `
-    <tr data-user-id="${u.id}" data-username="${u.username}">
-      <td>${u.username}</td><td>${u.name}</td><td>${new Date(u.created_at).toLocaleDateString('ko-KR')}</td>
+    <tr data-user-id="${u.id}" data-username="${escapeHtml(u.username)}">
+      <td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.name)}</td><td>${new Date(u.created_at).toLocaleDateString('ko-KR')}</td>
       <td class="${u.account_status}">${STATUS[u.account_status]}</td>
       <td><select class="role-select">
         <option value="">역할 선택</option>

@@ -57,9 +57,9 @@ async function render(job) {
   r.detections.forEach(d => counts[d.class_label] = (counts[d.class_label] || 0) + 1);
   const lines = r.detection_count === 0 ? ['검출된 이물 없음'] :
     ['검출 ' + r.detection_count + '개'].concat(
-      Object.entries(counts).map(([k, v]) => '<span style="color:' + typeColor(k) + '">' + k + ' ' + v + '개</span>'),
-      r.detections.map(d => '#' + d.detection_index + ' ' + d.class_label + ' ' + (d.confidence * 100).toFixed(0) + '%'));
-  if (r.reasons.length) lines.push('사유: ' + r.reasons.map(x => REASON[x] || x).join(', '));
+      Object.entries(counts).map(([k, v]) => '<span style="color:' + typeColor(k) + '">' + escapeHtml(k) + ' ' + v + '개</span>'),
+      r.detections.map(d => '#' + d.detection_index + ' ' + escapeHtml(d.class_label) + ' ' + (d.confidence * 100).toFixed(0) + '%'));
+  if (r.reasons.length) lines.push('사유: ' + r.reasons.map(x => REASON[x] || escapeHtml(x)).join(', '));
   $('result-details').innerHTML = lines.map(t => '<li>' + t + '</li>').join('');
 }
 

@@ -55,6 +55,12 @@ async function apiFetch(url, options = {}, retried = false) {
   return parse(res);
 }
 
+// 서버에서 받은 글자를 innerHTML에 넣을 때 사용 (태그로 실행되지 않게)
+function escapeHtml(value) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value).replace(/[&<>"']/g, c => map[c]);
+}
+
 async function logout() {
   await fetch('/api/auth/logout/', {
     method: 'POST', credentials: 'same-origin',
