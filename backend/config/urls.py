@@ -14,6 +14,7 @@ urlpatterns = [
     path('signup/', aweb.signup_page),
     path('manage/users/', aweb.users_page),
     path('inspect/photo/', iweb.photo_page),
+    path('inspect/live/', iweb.live_page),
     path('inspect/today/', iweb.today_page),
     # [12-5] Prometheus 수집 주소 (monitoring/prometheus.yml)
     path('metrics', metrics_view),

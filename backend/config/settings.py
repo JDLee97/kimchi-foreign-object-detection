@@ -151,6 +151,8 @@ CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6381/0')
 CELERY_TASK_IGNORE_RESULT = True          # 결과는 DB(inspection_job)에 저장하므로 Celery 결과 저장 안 함
 CELERY_TASK_ALWAYS_EAGER = False          # 테스트에서만 True (워커 없이 바로 실행)
 
+# 실시간 검사 (04 API-19): 화면이 프레임을 보내는 간격
+LIVE_FRAME_INTERVAL_SECONDS = 5
 # 실시간 검사 (04 API-17): 이 시간 넘게 결과가 없는 세션은 다음 [시작] 때 종료로 정리
 LIVE_SESSION_STALE_SECONDS = 120
 

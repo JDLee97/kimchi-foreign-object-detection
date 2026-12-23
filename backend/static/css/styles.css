@@ -5,7 +5,7 @@
         --ng:#dc2626; --ng-bg:#fef2f2; --ng-line:#fecaca;
         --unknown:#a16207; --unknown-bg:#fefce8; --unknown-line:#fef08a;
         --failed:#475569; --failed-bg:#f1f5f9; --failed-line:#cbd5e1;
-        --pending:#c2410c;
+        --pending:#c2410c; --stage:#e2e4e6; --ng-dark:#7f1d1d;
         --type-1:#dc2626; --type-2:#ea580c; --type-3:#2563eb; }   /* 이물 유형 색 (api.js typeColor) */
 * { box-sizing: border-box; }
 body { margin:0; padding:24px; font-family:'Noto Sans KR','Noto Sans CJK KR',sans-serif; font-size:14px;
@@ -70,6 +70,56 @@ button:disabled { background:var(--line); border-color:var(--line); color:var(--
 .decision.UNKNOWN { color:var(--unknown); background:var(--unknown-bg); border-color:var(--unknown-line); }
 .decision.FAILED { color:var(--failed); background:var(--failed-bg); border-color:var(--failed-line); }
 ul#result-details { padding-left:18px; }
+
+/* S04 실시간 검사 */
+.live-top { display:flex; gap:12px; }
+.camera-box { position:relative; display:flex; align-items:center; gap:10px; width:178px; height:46px; padding:0 12px;
+              border:1px solid var(--line-btn); border-radius:6px; }
+.camera-box::after { content:'▾'; margin-left:auto; color:var(--sub); }
+.camera-box.locked::after { color:var(--line-btn); }
+.camera-box:focus-within { outline:2px solid var(--brand); }
+.camera-box i { flex:none; width:8px; height:8px; border-radius:50%; background:var(--faint); }
+.camera-box i.on { background:var(--ok); }
+.camera-box i.off { background:var(--ng); }
+.camera-box b { display:block; font-size:13px; line-height:1.3; }
+.camera-box small { display:block; font-size:11px; line-height:1.3; color:var(--sub); }
+.camera-box small.on { color:var(--ok); }
+.camera-box small.off { color:var(--ng); }
+.camera-box select { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer; }
+.camera-box select:disabled { cursor:default; }
+.runtime-box { display:flex; align-items:center; gap:12px; height:46px; padding:0 14px; background:var(--soft);
+               border:1px solid var(--line); border-radius:6px; font-size:13px; color:var(--sub); }
+.runtime-box b { font-size:16px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.pill { display:inline-block; padding:2px 10px; border:1px solid var(--failed-line); border-radius:999px;
+        background:var(--failed-bg); color:var(--failed); font-size:12px; font-style:normal; font-weight:700; }
+.pill.ok { background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok); }
+.pill.ng { background:var(--ng-bg); border-color:var(--ng-line); color:var(--ng); }
+.pill.solid { background:var(--danger); border-color:var(--danger); color:#fff; }
+.live-grid { display:grid; grid-template-columns:655fr 320fr; gap:20px; margin-top:16px; }
+.live-grid h3 { margin:0 0 8px; font-size:13px; }
+.live-stage { height:306px; border-radius:6px; background:var(--stage); overflow:hidden; }
+.live-band { display:flex; align-items:center; justify-content:space-between; height:27px; padding:0 12px;
+             background:var(--ink); color:#fff; font-size:12px; font-weight:700; }
+.live-band small { font-size:11px; font-weight:400; }
+.live-band.ng { background:var(--ng-dark); }
+.live-band.ng span::before { content:''; display:inline-block; width:8px; height:8px; margin-right:8px; background:var(--danger); }
+.live-video { position:relative; height:279px; }
+.live-video video, .live-video canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ng-card { height:306px; padding:14px 16px; border:1px solid var(--line); border-radius:10px; font-size:12px; color:var(--sub); }
+.ng-card.on { display:flex; flex-direction:column; align-items:flex-start; background:var(--ng-bg); border-color:var(--ng-line); }
+.ng-card strong { margin-top:8px; font-size:16px; color:var(--ng); }
+.ng-card hr { width:100%; margin:8px 0; border:0; border-top:1px solid var(--ng-line); }
+#ng-count { font-size:26px; line-height:1.2; color:var(--ng); }
+#ng-types { width:100%; margin:4px 0 8px; padding:0; list-style:none; overflow-y:auto; }
+#ng-types li { display:flex; align-items:center; gap:8px; color:var(--ink); line-height:1.6; }
+#ng-types li::before { content:''; width:8px; height:8px; background:var(--type); }
+#ng-types li b { margin-left:auto; color:var(--type); }
+.ng-card p { width:100%; margin:auto 0 0; padding:8px 10px; border:1px solid var(--ng-line); border-radius:6px; background:var(--card); }
+.ng-card p b { display:block; color:var(--ink); }
+.live-buttons { display:flex; gap:8px; margin-top:16px; }
+#start-btn { width:93px; }
+#end-btn { width:80px; }
+button.dashed { border-style:dashed; }
 
 /* S05 검사 현황 */
 .stats { display:grid; grid-template-columns: repeat(3,1fr); gap:12px; }

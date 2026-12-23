@@ -1,4 +1,5 @@
 """[STEP 4 · 6회차] 검사 화면 View"""
+from django.conf import settings
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 
@@ -9,5 +10,12 @@ def photo_page(request):
 
 
 @ensure_csrf_cookie
+def live_page(request):
+    interval = settings.LIVE_FRAME_INTERVAL_SECONDS
+    return render(request, 'inspections/live.html',        # S04
+                  {'interval': interval, 'per_minute': 60 // interval})
+
+
+@ensure_csrf_cookie
 def today_page(request):
-    return render(request, 'inspections/today.html')       # S06
+    return render(request, 'inspections/today.html')       # S05

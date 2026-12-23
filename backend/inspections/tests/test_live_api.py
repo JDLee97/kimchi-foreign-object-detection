@@ -279,6 +279,16 @@ class LiveApiTest(APITestCase):
         for body in ({'camera_status': 'WRONG'}, {}):
             self.assertError(self.client.patch(url, body, format='json'), 400, 'VALIDATION_ERROR')
 
+    # ------------------------------------------------------------ S04 화면
+    def test_live_page(self):
+        for sec, text in ((5, '추론 5초에 1장 (1분 12장)'), (10, '추론 10초에 1장 (1분 6장)')):
+            with override_settings(LIVE_FRAME_INTERVAL_SECONDS=sec):
+                r = self.client.get('/inspect/live/')
+            self.assertContains(r, f'data-interval="{sec}"')
+            self.assertContains(r, text)
+        for old in ('일시정지', '재개', '강제 종료'):
+            self.assertNotContains(r, old)
+
     # ------------------------------------------------------------ 구간 로그·지표
     def test_live_logs_and_metrics(self):
         def value(name, **labels):

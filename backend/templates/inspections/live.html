@@ -1,0 +1,54 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}실시간 검사{% endblock %}
+{% block tabs %}{% include 'inspections/_tabs.html' with tab='live' %}{% endblock %}
+{% block content %}
+<!-- S04 실시간 검사 (05 2.6절) -->
+<div id="live" data-interval="{{ interval }}">
+  <div class="live-top">
+    <div id="camera-box" class="camera-box">                                  <!-- ① 카메라·상태등 -->
+      <i id="camera-light"></i>
+      <div><b id="camera-name">-</b><small id="camera-state">대기</small></div>
+      <select id="camera-select" aria-label="카메라 선택"></select>
+    </div>
+    <div class="runtime-box">                                                 <!-- ⑤ 실행 시간 -->
+      <span>실행 시간</span><b id="runtime">00:00:00</b><em id="session-state" class="pill">대기</em>
+    </div>
+  </div>
+  <div class="live-grid">
+    <section>
+      <h3>실시간 영상 · AI 박스</h3>
+      <div class="live-stage">                                                <!-- ② 영상 + AI 박스 -->
+        <div id="live-band" class="live-band">
+          <span id="band-text">대기</span>
+          <small>추론 {{ interval }}초에 1장 (1분 {{ per_minute }}장) · 프레임 1장 = 검사 1건</small>
+        </div>
+        <div class="live-video">
+          <video id="live-video" muted playsinline></video>
+          <canvas id="live-boxes"></canvas>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h3>검출 현황</h3>
+      <div id="ng-none" class="ng-card">검출된 이물이 없습니다.</div>
+      <div id="ng-card" class="ng-card on hidden">                            <!-- ③ NG 알림·증빙 -->
+        <em class="pill solid">NG · 이물 검출</em>
+        <strong>이물 검출</strong>
+        <small>검출 시각 <span id="ng-time"></span></small>
+        <hr>
+        <span>이물 개수</span>
+        <b id="ng-count"></b>
+        <span>유형별 개수</span>
+        <ul id="ng-types"></ul>
+        <p><b id="ng-evidence"></b>검사는 [종료]를 누를 때까지 계속됩니다.</p>
+      </div>
+    </section>
+  </div>
+  <div class="live-buttons">                                                  <!-- ④ 시작·종료·재연결 -->
+    <button id="start-btn" disabled>▶ 시작</button>
+    <button id="end-btn" class="danger" disabled>■ 종료</button>
+    <button id="reconnect-btn" class="sub dashed hidden">재연결</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/live.js' %}"></script>{% endblock %}
