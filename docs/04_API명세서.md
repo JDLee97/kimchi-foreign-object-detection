@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 프로젝트 | 조각김치 AI 이물검사 시스템 |
-| 문서 버전 | v1.0 |
+| 문서 버전 | v1.1 |
 | 작성일 | 2026-12-23 |
 | 문서 목적 | API 목록, 요청·응답 규격, 인증 및 접근 권한 정의 |
 | 설계 원본 | [02. 설계산출물 (Google Sheets)](https://docs.google.com/spreadsheets/d/1lmReX_Pj8o9dGtlHt9lbvfaSdjkcYarCk_cqQI-3d2c/edit) |
@@ -72,18 +72,18 @@
 
 | API ID | 기능명 | Method | Endpoint | 기능 ID | 화면 | 권한 | 구현 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [API-01](#api-01-회원가입) | 회원가입 | `POST` | `/api/auth/register/` | FR-C-01 | S02 | 누구나 | 수정 필요 |
+| [API-01](#api-01-회원가입) | 회원가입 | `POST` | `/api/auth/register/` | FR-C-01 | S02 | 누구나 | 완료 |
 | [API-02](#api-02-아이디-중복-확인) | 아이디 중복 확인 | `GET` | `/api/auth/username-check/` | FR-C-01 | S02 | 누구나 | 완료 |
 | [API-03](#api-03-로그인) | 로그인 | `POST` | `/api/auth/login/` | FR-C-02 | S01 | 누구나 | 완료 |
 | [API-04](#api-04-토큰-갱신) | 토큰 갱신 | `POST` | `/api/auth/refresh/` | FR-C-02, FR-C-03 | 공통 | 누구나 | 완료 |
 | [API-05](#api-05-로그아웃) | 로그아웃 | `POST` | `/api/auth/logout/` | FR-C-02 | 공통 | 누구나 | 완료 |
-| [API-06](#api-06-회원-목록-조회) | 회원 목록 조회 | `GET` | `/api/users/` | FR-A-01 | S09 | 관리자 | 수정 필요 |
-| [API-07](#api-07-회원-승인역할-변경비활성화) | 회원 승인·역할 변경·비활성화 | `PATCH` | `/api/users/{id}/` | FR-A-02 | S09 | 관리자 | 수정 필요 |
-| [API-08](#api-08-사진-검사-접수) | 사진 검사 접수 | `POST` | `/api/inspections/` | FR-O-01, FR-O-02 | S03 | 작업자 | 수정 필요 |
-| [API-09](#api-09-검사-상태결과-조회) | 검사 상태·결과 조회 | `GET` | `/api/inspections/{id}/` | FR-O-02, FR-O-03, FR-O-05 | S03 | 작업자 본인 | 수정 필요 |
-| [API-10](#api-10-최근-본인-검사-조회) | 최근 본인 검사 조회 | `GET` | `/api/inspections/current/` | FR-O-05 | S03 | 작업자 | 수정 필요 |
+| [API-06](#api-06-회원-목록-조회) | 회원 목록 조회 | `GET` | `/api/users/` | FR-A-01 | S09 | 관리자 | 완료 |
+| [API-07](#api-07-회원-승인역할-변경비활성화) | 회원 승인·역할 변경·비활성화 | `PATCH` | `/api/users/{id}/` | FR-A-02 | S09 | 관리자 | 완료 |
+| [API-08](#api-08-사진-검사-접수) | 사진 검사 접수 | `POST` | `/api/inspections/` | FR-O-01, FR-O-02 | S03 | 작업자 | 완료 |
+| [API-09](#api-09-검사-상태결과-조회) | 검사 상태·결과 조회 | `GET` | `/api/inspections/{id}/` | FR-O-02, FR-O-03, FR-O-05 | S03 | 작업자 본인 | 완료 |
+| [API-10](#api-10-최근-본인-검사-조회) | 최근 본인 검사 조회 | `GET` | `/api/inspections/current/` | FR-O-05 | S03 | 작업자 | 완료 |
 | [API-11](#api-11-당일-검사-현황) | 당일 검사 현황 | `GET` | `/api/inspections/today/` | FR-O-06 | S05 | 작업자 | 수정 필요 |
-| [API-12](#api-12-재검사) | 재검사 | `POST` | `/api/inspections/{id}/retry/` | FR-O-05 | S03 | 작업자 본인 | 수정 필요 |
+| [API-12](#api-12-재검사) | 재검사 | `POST` | `/api/inspections/{id}/retry/` | FR-O-05 | S03 | 작업자 본인 | 완료 |
 | [API-13](#api-13-ai-추론) | AI 추론 | `POST` | `/predict` | FR-O-02, FR-O-04 | 내부 | 내부 전용 | 수정 필요 |
 | [API-14](#api-14-ai-상태-확인) | AI 상태 확인 | `GET` | `/health` | FR-O-04 | 내부 | 내부 전용 | 수정 필요 |
 | [API-15](#api-15-원본-사진-조회) | 원본 사진 조회 | `GET` | `/api/inspections/{id}/image/` | FR-O-03 | S03 | 작업자 본인 | 완료 |
@@ -256,7 +256,7 @@ POST /api/auth/register/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `accounts · RegisterView.post` | 수정 필요: 이메일 필수 적용, `phone` 제거 | V01, V02, A01-400 |
+| `accounts · RegisterView.post` | 완료 | V01, V02, A01-400 |
 
 #### API-02 아이디 중복 확인
 
@@ -488,7 +488,7 @@ GET /api/users/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `accounts · UserViewSet.list` | 수정 필요: 응답에서 `phone` 제거 | V07, A06-400, A06-401 |
+| `accounts · UserViewSet.list` | 완료 | V07, A06-400, A06-401 |
 
 #### API-07 회원 승인·역할 변경·비활성화
 
@@ -536,7 +536,7 @@ PATCH /api/users/{id}/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `accounts · UserViewSet.partial_update` | 수정 필요: `QUALITY_MANAGER` 역할 제거 | V04, V08, V30, A07-400, A07-401, A07-403, A07-404 |
+| `accounts · UserViewSet.partial_update` | 완료 | V04, V08, V30, A07-400, A07-401, A07-403, A07-404 |
 
 ### 4.3 사진 검사 및 당일 현황
 
@@ -600,7 +600,7 @@ POST /api/inspections/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `inspections · InspectionViewSet.create` | 수정 필요: 작업 큐 연결 실패 처리 추가, `final_decision` 제거 | V09, V10, V11, V13, V14, V16, V26, A08-401, A08-403, A08-503, ASYNC-01, ASYNC-03 |
+| `inspections · InspectionViewSet.create` | 완료 | V09, V10, V11, V13, V14, V16, V26, A08-401, A08-403, A08-503, ASYNC-01, ASYNC-03 |
 
 #### API-09 검사 상태·결과 조회
 
@@ -678,7 +678,7 @@ GET /api/inspections/{id}/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `inspections · InspectionViewSet.retrieve` | 수정 필요: `final_decision` 제거 | V12, V20, V29, A09-200, A09-401, A09-403, ASYNC-02 |
+| `inspections · InspectionViewSet.retrieve` | 완료 | V12, V20, V29, A09-200, A09-401, A09-403, ASYNC-02 |
 
 #### API-10 최근 본인 검사 조회
 
@@ -717,7 +717,7 @@ GET /api/inspections/current/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `inspections · InspectionViewSet.current` | 수정 필요: `final_decision` 제거 | V20, A10-401, A10-403 |
+| `inspections · InspectionViewSet.current` | 완료 | V20, A10-401, A10-403 |
 
 #### API-11 당일 검사 현황
 
@@ -822,7 +822,7 @@ POST /api/inspections/{id}/retry/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `inspections · InspectionViewSet.retry` | 수정 필요: 작업 큐 연결 실패 처리 추가 | V17, V18, A12-200, A12-401, A12-403, A12-404, A12-503, A12-504 |
+| `inspections · InspectionViewSet.retry` | 완료 | V17, V18, A12-200, A12-401, A12-403, A12-404, A12-503, A12-504 |
 
 #### API-13 AI 추론
 
@@ -1795,3 +1795,4 @@ POST /api/models/{id}/activate/
 | 버전 | 일자 | 변경 내용 |
 | --- | --- | --- |
 | v1.0 | 2026-12-23 | 최초 작성 (설계산출물 시트 확정본 기준) |
+| v1.1 | 2026-12-23 | 구현 현황 갱신: API-01, 06, 07, 08, 09, 10, 12 완료 |
