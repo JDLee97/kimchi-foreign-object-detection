@@ -58,7 +58,7 @@ function drawBoxes(detections) {
     const [x1, y1, x2, y2] = d.bbox;
     ctx.strokeStyle = ctx.fillStyle = typeColor(d.class_label);
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.fillText(d.class_label, (x1 + x2) / 2, y1 > 18 * px ? y1 - 5 * px : y1 + 15 * px);
+    ctx.fillText(typeName(d.class_label), (x1 + x2) / 2, y1 > 18 * px ? y1 - 5 * px : y1 + 15 * px);
   });
 }
 
@@ -74,7 +74,7 @@ function showNg(e) {
   $('ng-types').replaceChildren(...Object.entries(counts).map(([label, n]) => {
     const li = document.createElement('li'), name = document.createElement('span'), count = document.createElement('b');
     li.style.setProperty('--type', typeColor(label));
-    name.textContent = label; count.textContent = n + '건';
+    name.textContent = typeName(label); count.textContent = n + '건';
     li.append(name, count);
     return li;
   }));

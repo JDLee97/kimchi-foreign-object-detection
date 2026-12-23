@@ -1,12 +1,11 @@
-/* 공통 스타일. 색은 여기 :root 변수로만 정의하고 전 화면이 이 변수만 사용 (판정은 색과 글자를 함께 표시, 05 2.1절) */
+/* 공통 스타일. 색은 여기 :root 변수로만 정의하고 전 화면이 이 변수만 사용. 이물 유형 색만 api.js DEFECT_TYPES (판정은 색과 글자를 함께 표시, 05 2.1절) */
 :root { --bg:#f4f5f7; --card:#fff; --line:#e2e8f0; --soft:#f8fafc; --ink:#0f172a; --sub:#64748b; --faint:#94a3b8;
         --brand:#2563eb; --brand-dark:#1d4ed8; --danger:#dc2626; --line-btn:#cbd5e1;
         --ok:#16a34a; --ok-bg:#f0fdf4; --ok-line:#bbf7d0;
         --ng:#dc2626; --ng-bg:#fef2f2; --ng-line:#fecaca;
         --unknown:#a16207; --unknown-bg:#fefce8; --unknown-line:#fef08a;
         --failed:#475569; --failed-bg:#f1f5f9; --failed-line:#cbd5e1;
-        --pending:#c2410c; --stage:#e2e4e6; --ng-dark:#7f1d1d;
-        --type-1:#dc2626; --type-2:#ea580c; --type-3:#2563eb; }   /* 이물 유형 색 (api.js typeColor) */
+        --pending:#c2410c; --stage:#e2e4e6; --ng-dark:#7f1d1d; }
 * { box-sizing: border-box; }
 body { margin:0; padding:24px; font-family:'Noto Sans KR','Noto Sans CJK KR',sans-serif; font-size:14px;
        color:var(--ink); background:var(--bg); min-height:100vh; }

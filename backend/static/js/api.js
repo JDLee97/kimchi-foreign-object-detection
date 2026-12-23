@@ -73,10 +73,14 @@ async function logout() {
 const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/' };
 const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자' };
 
-// 이물 유형 색: 유형마다 고정 (모델 클래스 순서대로 3색을 돌려 씀). S03·S04의 박스와 개수 목록이 같이 사용
-const DEFECT_TYPES = ['leaf_paper', 'plastic_stone_metal', 'branch', 'insect',
-  'rubber_glove_unused', 'disease_browning', 'green_onion_pepper'];
-function typeColor(label) {
-  const n = Math.max(0, DEFECT_TYPES.indexOf(label)) % 3 + 1;
-  return getComputedStyle(document.documentElement).getPropertyValue('--type-' + n).trim();
-}
+// 이물 유형별 화면 이름과 색. S03·S04의 박스와 개수 목록이 같이 사용 (DB·API 값은 영문 class_label 그대로)
+const DEFECT_TYPES = {
+  leaf_paper: { name: '나뭇잎·종이', color: '#dc2626' },
+  plastic_stone_metal: { name: '플라스틱·돌·금속', color: '#2563eb' },
+  branch: { name: '나뭇가지', color: '#ea580c' },
+  insect: { name: '벌레', color: '#7c3aed' },
+  disease_browning: { name: '병해·갈변', color: '#a16207' },
+  green_onion_pepper: { name: '파·고추', color: '#0f766e' },
+};
+const typeName = label => DEFECT_TYPES[label]?.name ?? label;            // 목록에 없으면 영문 그대로
+const typeColor = label => DEFECT_TYPES[label]?.color ?? '#475569';
