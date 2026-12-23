@@ -94,7 +94,8 @@ docker compose build              # kimchi-backend:1.0, kimchi-ai:1.0
 docker compose up -d db redis
 docker compose run --rm django python manage.py migrate
 docker compose run --rm django python manage.py loaddata ai_model_initial.json   # 처음 한 번
-docker compose run --rm django python manage.py create_admin                    # 처음 한 번
+docker compose run --rm django python manage.py loaddata device_initial.json     # 처음 한 번 (카메라 1대)
+docker compose run --rm django python manage.py create_admin --username admin --name 관리자 --email 이메일 --password '비밀번호'   # 처음 한 번
 docker compose up -d
 docker compose ps
 ```
@@ -117,7 +118,8 @@ Django 서버와 FastAPI 서버는 별도 가상환경으로 분리하여 실행
 cd backend && pip install -r requirements.txt
 python manage.py migrate
 python manage.py loaddata ai_model_initial.json
-python manage.py create_admin
+python manage.py loaddata device_initial.json
+python manage.py create_admin --username admin --name 관리자 --email 이메일 --password '비밀번호'
 python manage.py runserver 127.0.0.1:8000
 
 # 2) AI Server (FastAPI)

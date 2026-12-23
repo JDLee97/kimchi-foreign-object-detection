@@ -1,0 +1,12 @@
+[
+  {
+    "model": "inspections.device",
+    "pk": 1,
+    "fields": {
+      "camera_ref": "CAM-01",
+      "display_ref": "1번 라인 카메라",
+      "config_status": "READY",
+      "last_connected_at": null
+    }
+  }
+]

@@ -321,7 +321,7 @@ def save_result(job, model, resp, decision, reasons, top_label, top_conf, ai_ms)
             job=job, image_hash=job.image_hash, inference_ms=resp['inference_ms'],
             input_ref=job.input_ref, ai_model=model, model_version=model.model_version,
             rule_version=model.rule_version, predicted_label=top_label, confidence=top_conf,
-            ai_decision=decision, final_decision=decision, reasons=reasons,
+            ai_decision=decision, reasons=reasons,
             detection_count=len(dets), image_width=resp['image_width'],
             image_height=resp['image_height'], occurred_at=job.created_at)
         DetectionResult.objects.bulk_create([

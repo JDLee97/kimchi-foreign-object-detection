@@ -43,7 +43,7 @@ async function render(job) {
     $('result-details').innerHTML = ''; return;
   }
   const r = job.result;
-  setDecision(r.final_decision, LABEL[r.final_decision]); setMsg('');
+  setDecision(r.ai_decision, LABEL[r.ai_decision]); setMsg('');
   // 사진은 API-15로 (Authorization 헤더가 필요해서 img src에 주소를 바로 못 넣음 → blob으로 받음)
   // [문서-S4-02] 05 4절에 이 방법이 없음
   const res = await fetch(r.image_url, { headers: { Authorization: 'Bearer ' + accessToken } });
@@ -82,7 +82,7 @@ function drawBoxes(r) {
   ctx.lineWidth = 3; ctx.font = '14px sans-serif';
   r.detections.forEach(d => {
     const [x1, y1, x2, y2] = d.bbox.map(v => v * s);
-    ctx.strokeStyle = r.final_decision === 'NG' ? '#c62828' : '#a8741a';
+    ctx.strokeStyle = r.ai_decision === 'NG' ? '#c62828' : '#a8741a';
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
     ctx.fillStyle = ctx.strokeStyle; ctx.fillText(d.class_label, x1 + 4, y1 + 16);
   });

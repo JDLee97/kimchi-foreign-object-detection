@@ -10,7 +10,6 @@ from rest_framework import serializers
 from .models import AccountStatus, Role, User
 
 USERNAME_RE = re.compile(r'^[a-z0-9_]{4,30}$')     # 01 4절 FR-C01: 영문 소문자·숫자·밑줄 4~30자
-PHONE_RE = re.compile(r'^0\d{1,2}-?\d{3,4}-?\d{4}$')
 
 
 def check_username_format(value):
@@ -25,8 +24,10 @@ class RegisterSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
     password_confirm = serializers.CharField(write_only=True)
     name = serializers.CharField(max_length=50)
-    phone = serializers.CharField(max_length=20, required=False, allow_blank=True, allow_null=True)
-    email = serializers.CharField(max_length=254, required=False, allow_blank=True, allow_null=True)
+    # 01 FR-C-01: 이메일 필수
+    email = serializers.EmailField(max_length=254, error_messages={
+        'required': '이메일을 입력하세요', 'blank': '이메일을 입력하세요', 'null': '이메일을 입력하세요',
+        'invalid': '이메일 형식이 올바르지 않습니다'})
 
     def validate_username(self, v):
         return check_username_format(v)
@@ -36,18 +37,6 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError('이름을 입력하세요')
         return v.strip()
 
-    def validate_phone(self, v):
-        if not v:
-            return None                                   # 빈 문자열 → NULL
-        if not PHONE_RE.match(v):
-            raise serializers.ValidationError('연락처 형식이 올바르지 않습니다')
-        return v
-
-    def validate_email(self, v):
-        if not v:
-            return None
-        return serializers.EmailField().run_validation(v)
-
     def validate(self, data):
         if data['password'] != data['password_confirm']:
             raise serializers.ValidationError({'password_confirm': '비밀번호가 일치하지 않습니다'})
@@ -55,10 +44,6 @@ class RegisterSerializer(serializers.Serializer):
             validate_password(data['password'])
         except Exception as e:
             raise serializers.ValidationError({'password': list(e.messages)})
-        # 01 4절: 연락처·이메일 둘 중 하나 이상 (DB CHECK 없이 서버 검증만)
-        # [문서-S3-01] 01 4절 바로 아래 '필수 조합은 TBD'와 부딪힘 → 윗줄 기준으로 짬
-        if not data.get('phone') and not data.get('email'):
-            raise serializers.ValidationError({'phone': '연락처와 이메일 중 하나는 입력하세요'})
         return data
 
 
@@ -73,7 +58,7 @@ class UserRowSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'name', 'phone', 'email', 'created_at', 'account_status', 'role']
+        fields = ['id', 'username', 'name', 'email', 'created_at', 'account_status', 'role']
 
 
 class UserUpdateSerializer(serializers.Serializer):

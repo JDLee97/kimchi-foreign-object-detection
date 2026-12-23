@@ -1,7 +1,7 @@
 """
 [STEP 3 · 5회차] JWT·권한 검증 = 06 실행검증 V01~V08, V30, V31 + CSRF
 """
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from rest_framework.test import APIClient, APITestCase
 
 from accounts.models import User
@@ -13,7 +13,7 @@ class AuthFlowTest(APITestCase):
     fixtures = ['ai_model_initial']
 
     def setUp(self):
-        call_command('create_admin', username='admin', name='관리자', password=PW, stdout=open('/dev/null', 'w'))
+        call_command('create_admin', username='admin', name='관리자', email='admin@example.com', password=PW, stdout=open('/dev/null', 'w'))
         self.admin_access = self.login('admin').data['access']
 
     def login(self, username, password=PW, client=None):
@@ -21,7 +21,7 @@ class AuthFlowTest(APITestCase):
 
     def register(self, username='worker01', **kw):
         data = {'username': username, 'password': PW, 'password_confirm': PW, 'name': '김작업',
-                'phone': '', 'email': 'a@b.com', **kw}
+                'email': 'a@b.com', **kw}
         return self.client.post('/api/auth/register/', data, format='json')
 
     def as_admin(self):
@@ -37,7 +37,7 @@ class AuthFlowTest(APITestCase):
         r = self.register(role='ADMIN')
         self.assertEqual((r.status_code, r.data['account_status']), (201, 'PENDING'))
         u = User.objects.get(username='worker01')
-        self.assertEqual((u.role, u.is_active, u.phone), (None, False, None))
+        self.assertEqual((u.role, u.is_active, u.email), (None, False, 'a@b.com'))
 
     # V02 같은 아이디 → 409, 행 추가 없음
     def test_V02_duplicate(self):
@@ -51,9 +51,22 @@ class AuthFlowTest(APITestCase):
     def test_register_validation(self):
         r = self.register('AB')                                     # 형식
         self.assertEqual(r.status_code, 400)
-        r = self.register(email='', phone='')                       # 둘 다 없음
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('phone', r.data['fields'])
+        for bad in ('', None, 'not-an-email'):                      # 이메일 필수·형식
+            r = self.register(email=bad)
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertIn('email', r.data['fields'])
+        r = self.client.post('/api/auth/register/', {'username': 'worker01', 'password': PW,
+                                                     'password_confirm': PW, 'name': '김작업'}, format='json')
+        self.assertEqual(r.status_code, 400)                        # 이메일 항목 자체가 없음
+        self.assertIn('email', r.data['fields'])
+        self.assertFalse(User.objects.filter(username='worker01').exists())
+
+    def test_create_admin_needs_valid_email(self):
+        with self.assertRaises(CommandError):
+            call_command('create_admin', username='admin2', name='관리자2', password=PW)
+        with self.assertRaises(CommandError):
+            call_command('create_admin', username='admin2', name='관리자2', email='bad', password=PW)
+        self.assertFalse(User.objects.filter(username='admin2').exists())
 
     # V03 승인 전 로그인 → 403 ACCOUNT_PENDING / 틀린 비번은 401
     def test_V03_pending_login(self):
@@ -126,8 +139,13 @@ class AuthFlowTest(APITestCase):
     def test_V30_role_change(self):
         uid = self.register().data['id']
         self.approve(uid)
+        r = self.as_admin().patch(f'/api/users/{uid}/', {'role': 'ADMIN'}, format='json')
+        self.assertEqual((r.status_code, r.data['role']), (200, 'ADMIN'))
+        self.assertNotIn('phone', r.data)
+        # 삭제된 역할은 400, 기존 역할 유지
         r = self.as_admin().patch(f'/api/users/{uid}/', {'role': 'QUALITY_MANAGER'}, format='json')
-        self.assertEqual((r.status_code, r.data['role']), (200, 'QUALITY_MANAGER'))
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(User.objects.get(pk=uid).role, 'ADMIN')
         me = User.objects.get(username='admin').id
         r = self.as_admin().patch(f'/api/users/{me}/', {'role': 'OPERATOR'}, format='json')
         self.assertEqual((r.status_code, r.data['error_code']), (409, 'SELF_CHANGE_FORBIDDEN'))
