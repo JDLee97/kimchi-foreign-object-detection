@@ -42,7 +42,7 @@ class AsyncInspectionTest(APITestCase):
         self.assertEqual(len(cbs), 1)                       # 작업 1건 등록
         got = self.client.get(f'{URL}{r.data["job_id"]}/')
         self.assertEqual(got.data['status'], 'SUCCESS')
-        self.assertEqual(got.data['result']['final_decision'], 'NG')
+        self.assertEqual(got.data['result']['ai_decision'], 'NG')
 
     # AI 꺼짐 → 202, 워커에서 FAILED·AI_UNAVAILABLE (워커는 오류로 죽지 않음)
     def test_ai_down_failed(self):

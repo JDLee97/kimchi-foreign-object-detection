@@ -66,5 +66,5 @@ class RealAiServerTest(APITestCase):
                              format='multipart')
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data['status'], 'SUCCESS')
-        self.assertIn(r.data['result']['final_decision'], ('OK', 'NG', 'UNKNOWN'))
+        self.assertIn(r.data['result']['ai_decision'], ('OK', 'NG', 'UNKNOWN'))
         self.assertEqual(DetectionResult.objects.count(), r.data['result']['detection_count'])

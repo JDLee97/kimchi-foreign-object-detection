@@ -43,7 +43,7 @@ class ResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InferenceEvent
-        fields = ['event_id', 'ai_decision', 'final_decision', 'reasons', 'model_version',
+        fields = ['event_id', 'ai_decision', 'reasons', 'model_version',
                   'rule_version', 'image_url', 'image_width', 'image_height',
                   'detection_count', 'detections']
 

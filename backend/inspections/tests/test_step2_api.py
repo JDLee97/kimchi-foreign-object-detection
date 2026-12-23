@@ -51,7 +51,12 @@ class InspectionApiTest(APITestCase):
         r = self.post()
         self.assertEqual(r.status_code, 201)
         self.assertEqual(r.data['status'], 'SUCCESS')
-        self.assertEqual(r.data['result']['final_decision'], 'NG')
+        self.assertEqual(r.data['result']['ai_decision'], 'NG')
+        self.assertNotIn('final_decision', r.data['result'])
+        e = InferenceEvent.objects.get()                  # 사진 검사는 input_ref·image_hash를 계속 저장
+        self.assertEqual((e.source_mode, e.session_id, str(e.job_id)), ('PHOTO', None, r.data['job_id']))
+        self.assertEqual((e.input_ref, e.image_hash), (e.job.input_ref, e.job.image_hash))
+        self.assertTrue(e.input_ref and e.image_hash)
         self.assertEqual(len(r.data['result']['detections'][0]['bbox']), 4)
         self.assertTrue(r.data['created_at'].endswith('Z'))
 
@@ -77,16 +82,16 @@ class InspectionApiTest(APITestCase):
     # V13 이물 없음 → Event 1, Detection 0, OK
     def test_V13_ok(self):
         r = self.post('ok.jpg')
-        self.assertEqual(r.data['result']['final_decision'], 'OK')
+        self.assertEqual(r.data['result']['ai_decision'], 'OK')
         self.assertEqual((InferenceEvent.objects.count(), DetectionResult.objects.count()), (1, 0))
 
     # V14 Mock NG(0.8) / UNKNOWN(0.3)
     def test_V14_ng_unknown(self):
         self.assertEqual(self.post('ng.jpg', 'a').data['result']['reasons'], ['FOREIGN_OBJECT'])
         u = self.post('unknown.jpg', 'b').data['result']
-        self.assertEqual((u['final_decision'], u['reasons']), ('UNKNOWN', ['LOW_CONFIDENCE']))
+        self.assertEqual((u['ai_decision'], u['reasons']), ('UNKNOWN', ['LOW_CONFIDENCE']))
         v = self.post('invalid.jpg', 'c').data['result']
-        self.assertEqual((v['final_decision'], v['reasons']), ('UNKNOWN', ['INPUT_INVALID']))
+        self.assertEqual((v['ai_decision'], v['reasons']), ('UNKNOWN', ['INPUT_INVALID']))
 
     # V15 결과 저장 중 오류 → FAILED·SAVE_FAILED, Event 0, 500
     def test_V15_save_failed(self):
@@ -149,7 +154,7 @@ class InspectionApiTest(APITestCase):
             self.post(f'{n}.jpg', f'r{i}', color=(i * 20, 0, 0))
         # 바꿔 넣기: NG 5 → NG2, UNKNOWN1, FAILED1, PROCESSING1
         jobs = list(InspectionJob.objects.filter(inferenceevent__ai_decision='NG').order_by('created_at'))
-        InferenceEvent.objects.filter(job=jobs[2]).update(ai_decision='UNKNOWN', final_decision='UNKNOWN')
+        InferenceEvent.objects.filter(job=jobs[2]).update(ai_decision='UNKNOWN')
         for j in jobs[3:5]:
             DetectionResult.objects.filter(event__job=j).delete()
             InferenceEvent.objects.filter(job=j).delete()

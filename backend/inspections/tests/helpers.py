@@ -17,5 +17,5 @@ def img(name='sample.jpg', size=(640, 480), color=(200, 30, 30), fmt='JPEG'):
 
 
 def operator(username='worker01'):
-    return User.objects.create(username=username, name='작업자', role='OPERATOR',
+    return User.objects.create(username=username, name='작업자', email=f'{username}@example.com', role='OPERATOR',
                                account_status='ACTIVE', is_active=True)

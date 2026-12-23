@@ -17,15 +17,15 @@ from pipeline.models import PipelineRun
 
 def make_world():
     model = AiModel.objects.get(pk=1)
-    worker = User.objects.create(username='worker01', name='김작업', role='OPERATOR',
+    worker = User.objects.create(username='worker01', name='김작업', email='w1@example.com', role='OPERATOR',
                                  account_status='ACTIVE', is_active=True)
-    newbie = User.objects.create(username='newbie', name='신입')
+    newbie = User.objects.create(username='newbie', name='신입', email='new@example.com')
     job = InspectionJob.objects.create(request_id='req-001', user=worker, input_ref='a.jpg',
                                        image_hash='h' * 64, ai_model=model)
     event = InferenceEvent.objects.create(
         job=job, image_hash=job.image_hash, inference_ms=30, input_ref=job.input_ref,
         ai_model=model, model_version='v1', rule_version='r1', ai_decision='NG',
-        final_decision='NG', reasons=['FOREIGN_OBJECT'], detection_count=1,
+        reasons=['FOREIGN_OBJECT'], detection_count=1,
         image_width=640, image_height=480, occurred_at=job.created_at)
     DetectionResult.objects.create(event=event, detection_index=0, class_id=3,
                                    class_label='insect', confidence=0.8, bbox=[10, 20, 40, 60])
@@ -55,13 +55,9 @@ class DbConstraintTest(TestCase):
             e.save(force_insert=True)
         self.assertRejected(f)
 
-    def test_D04_final_not_coalesce(self):
-        self.assertRejected(lambda: InferenceEvent.objects.filter(pk=self.event.pk)
-                            .update(final_decision='OK'))
-
     def test_D05_ai_decision_failed(self):
         self.assertRejected(lambda: InferenceEvent.objects.filter(pk=self.event.pk)
-                            .update(ai_decision='FAILED', final_decision='FAILED'))
+                            .update(ai_decision='FAILED'))
 
     def test_D06_failed_without_error_code(self):
         self.assertRejected(lambda: InspectionJob.objects.filter(pk=self.job.pk)
@@ -113,7 +109,8 @@ class SettingsTest(TestCase):
         self.assertIn('journal_mode=WAL', settings.DATABASES['default']['OPTIONS']['init_command'])
 
     def test_V31_create_admin(self):
-        call_command('create_admin', username='admin', name='관리자', password='Admin!2345', verbosity=0)
+        call_command('create_admin', username='admin', name='관리자', email='admin@example.com',
+                     password='Admin!2345', verbosity=0)
         u = User.objects.get(username='admin')
         self.assertEqual((u.account_status, u.role, u.is_active, u.is_staff, u.is_superuser),
                          ('ACTIVE', 'ADMIN', True, False, False))
@@ -123,10 +120,12 @@ class SettingsTest(TestCase):
 class SchemaTest(TestCase):
     """D01: 03 테이블명세서 1~6절 컬럼이 실제 테이블에 다 있는지"""
     EXPECTED = {
-        'app_user': 'id username name phone email password role account_status is_active created_at approved_by_id approved_at deactivated_at',
+        'app_user': 'id username name email password role account_status is_active created_at approved_by_id approved_at deactivated_at',
         'ai_model': 'id model_key model_version artifact_ref class_map rule_version model_config created_at applied_at training_info is_active',
         'inspection_job': 'id request_id user_id task source_mode input_ref image_hash status created_at started_at finished_at durations_ms error_code error_message retry_of_job_id ai_model_id',
-        'inference_event': 'id job_id image_hash inference_ms task source_mode input_ref result_ref ai_model_id model_version rule_version predicted_label expected_label confidence ai_decision reasons details detection_count image_width image_height occurred_at recorded_at human_decision final_decision',
+        'inference_event': 'id job_id session_id image_hash inference_ms task source_mode input_ref result_ref ai_model_id model_version rule_version predicted_label confidence ai_decision reasons details detection_count image_width image_height occurred_at recorded_at',
+        'device': 'id camera_ref display_ref config_status last_connected_at',
+        'live_session': 'id user_id device_id ai_model_id status camera_status started_at ended_at',
         'detection_result': 'id event_id detection_index class_id class_label confidence bbox',
         'pipeline_run': 'id run_id status cutoff_at checkpoint started_at ended_at error_code report_path',
     }
@@ -138,6 +137,9 @@ class SchemaTest(TestCase):
                 return {col.name for col in connection.introspection.get_table_description(c, table)}
             for table, cols in self.EXPECTED.items():
                 self.assertEqual(set(cols.split()) - columns(table), set(), table)
+            # 이번에 새로 만들거나 컬럼을 지운 테이블은 문서에 없는 컬럼도 없어야 함
+            for table in ('device', 'live_session', 'inference_event'):
+                self.assertEqual(columns(table), set(self.EXPECTED[table].split()), table)
             # [문서-S1-01] Django가 자동으로 만드는 컬럼 5개는 문서(02_03, D01 기대값)에 없음
             self.assertEqual(columns('app_user') - set(self.EXPECTED['app_user'].split()),
                              {'last_login', 'is_superuser', 'first_name', 'last_name', 'is_staff'})
@@ -165,9 +167,9 @@ class KpiSqlTest(TestCase):
         kst = ZoneInfo('Asia/Seoul')
         self.today = timezone.now().astimezone(kst).replace(hour=0, minute=0, second=0, microsecond=0)
         model = AiModel.objects.get(pk=1)
-        self.w1 = User.objects.create(username='worker01', name='작업자1', role='OPERATOR',
+        self.w1 = User.objects.create(username='worker01', name='작업자1', email='w1@example.com', role='OPERATOR',
                                       account_status='ACTIVE', is_active=True)
-        w2 = User.objects.create(username='worker02', name='작업자2', role='OPERATOR',
+        w2 = User.objects.create(username='worker02', name='작업자2', email='w2@example.com', role='OPERATOR',
                                  account_status='ACTIVE', is_active=True)
 
         def job(user, n, at, status, decision=None, err=None, dets=()):
@@ -180,7 +182,7 @@ class KpiSqlTest(TestCase):
                 e = InferenceEvent.objects.create(
                     job=j, image_hash=j.image_hash, inference_ms=30, input_ref=j.input_ref,
                     ai_model=model, model_version='v1', rule_version='r1', ai_decision=decision,
-                    final_decision=decision, reasons=[], detection_count=len(dets),
+                    reasons=[], detection_count=len(dets),
                     image_width=640, image_height=480, occurred_at=at)
                 for i, conf in enumerate(dets):
                     DetectionResult.objects.create(event=e, detection_index=i, class_id=3,
