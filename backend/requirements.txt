@@ -13,5 +13,7 @@ psycopg2-binary
 django-environ
 # [비동기] Celery 워커 + Redis 브로커 ([redis] = redis 드라이버 포함)
 celery[redis]
+# [집계] Silver 정제 파일(Parquet) 쓰기·읽기
+pyarrow==27.0.0
 # [12-5] Prometheus 측정 지표 (/metrics)
 prometheus-client==0.22.1

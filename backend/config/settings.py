@@ -106,6 +106,8 @@ AUTH_USER_MODEL = 'accounts.User'
 
 # [STEP 2 · 4회차] 사진 저장 위치 — 03 테이블명세서 8절 'media/inspections/YYYY/MM/DD/<job_id>.<확장자>'
 MEDIA_ROOT = BASE_DIR / 'media'
+# 집계 파일 위치 — 02 ERD 6.2절 'warehouse/{bronze,silver,dead_letter,gold}/...'
+WAREHOUSE_ROOT = BASE_DIR / 'warehouse'
 
 
 # [STEP 2 · 4회차] DRF 공통 설정 → [STEP 3 · 5회차] 인증을 JWT로 교체
@@ -155,6 +157,10 @@ CELERY_TASK_ALWAYS_EAGER = False          # 테스트에서만 True (워커 없�
 LIVE_FRAME_INTERVAL_SECONDS = 5
 # 실시간 검사 (04 API-17): 이 시간 넘게 결과가 없는 세션은 다음 [시작] 때 종료로 정리
 LIVE_SESSION_STALE_SECONDS = 120
+
+# 집계 (04 API-23): 기준 시각 = 실행 시각 - 2분. 30분 넘게 실행 중이면 FAILED(INTERRUPTED)로 정리
+PIPELINE_CUTOFF_DELAY_SECONDS = 120
+PIPELINE_STALE_SECONDS = 1800
 
 # [구간 로그] 'inspections' 로그를 INFO부터 콘솔에 출력 (django·worker 공통, 목록은 log.md)
 LOGGING = {
