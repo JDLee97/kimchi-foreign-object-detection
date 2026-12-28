@@ -1,0 +1,60 @@
+name: FastAPI CI
+
+on:
+  push:
+    branches: [main, chore/ai-ci]
+    paths:
+      - 'ai-server/**'
+      - 'ci/**'
+      - '.github/workflows/ai-ci.yml'
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: Docker 이미지 만들기
+        run: docker build --platform linux/amd64 -t "ai-lab-ai:$TAG" ai-server
+
+      - name: AI 서버 켜기
+        run: |
+          docker run -d --name vision14-test \
+            --env-file ci/ai.env.example \
+            -v "$PWD/ai-server/models:/app/models:ro" \
+            -p 127.0.0.1:28001:8001 \
+            "ai-lab-ai:$TAG"
+
+      - name: 추론 테스트
+        run: python3 ci/probe.py 28001
+
+      - name: 실패하면 로그 보기
+        if: failure()
+        run: docker logs --tail 50 vision14-test || true
+
+      - name: 배포 파일 만들기
+        run: |
+          mkdir -p release
+          docker save "ai-lab-ai:$TAG" | gzip > release/image.tar.gz
+          cp ci/ai.env.example release/ai.env
+          echo "$TAG" > release/tag.txt
+
+      - name: Artifact 저장
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-${{ env.TAG }}
+          path: release/
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: 정리
+        if: always()
+        run: docker rm -f vision14-test || true

@@ -85,3 +85,7 @@ http://localhost:8000/inspect/photo/ 에 작업자 계정으로 로그인해 **A
 ## 9. 대시보드를 고쳤을 때
 
 Grafana에서 저장해도 **내 컴퓨터에만** 반영된다. 팀에 공유하려면 JSON으로 내보내 `kimchi_dashboard.json`을 교체하고 PR을 올린다. 내보낼 때 다른 컴퓨터에서도 쓸 수 있게 하는 외부 공유용(Export for sharing externally) 옵션을 켠다.
+
+## 10. Kubernetes용 대시보드
+
+`kimchi_dashboard_k8s.json`은 패널 13개짜리 Kubernetes용 대시보드이다. M07, M08, M10, AI 서버 CPU·메모리 패널과 알림 기준선(빨간 점선)이 추가되어 있다. 6번과 같은 방법으로 가져온다. `제안`이라고 적힌 기준선은 팀 확정 전 값이다.

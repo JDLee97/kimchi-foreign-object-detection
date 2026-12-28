@@ -1,0 +1,91 @@
+# FastAPI 추론 서버 (YOLO11) — compose.yaml의 ai-server
+# ai-server         : Worker가 추론을 요청하는 주소
+# ai-server-metrics : Prometheus가 AI Pod를 하나씩 찾는 주소 (Headless)
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-server
+  namespace: ai-lab
+spec:
+  selector:
+    app: ai-server
+  ports:
+  - port: 8001
+    targetPort: 8001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-server-metrics
+  namespace: ai-lab
+spec:
+  clusterIP: None
+  selector:
+    app: ai-server
+  ports:
+  - name: http
+    port: 8001
+    targetPort: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-server
+  namespace: ai-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-server
+  template:
+    metadata:
+      labels:
+        app: ai-server
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: ai-server
+        # kimchi-ai:1.0 + final_best.pt 를 합친 이미지 (Dockerfile.ai-k8s)
+        image: kimchi-ai:k8s-monitoring
+        imagePullPolicy: Never          # Minikube에 직접 넣은 이미지만 사용
+        env:
+        - name: AI_SERVICE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: kimchi-secret
+              key: AI_SERVICE_KEY
+        - name: MODEL_PATH
+          value: /app/models/final_best.pt
+        - name: EXPERIMENT_MODE         # 실험 C(지연)용. 평소에는 "0"
+          value: "1"
+        - name: OMP_NUM_THREADS         # 추론 스레드 수 = 아래 CPU 제한과 맞춤
+          value: "2"
+        ports:
+        - containerPort: 8001
+        resources:
+          requests:
+            cpu: 500m                   # HPA가 사용률을 계산하는 기준
+            memory: 768Mi
+          limits:
+            cpu: "2"
+            memory: 2Gi                 # torch + YOLO(1280)라서 강사 예시(1Gi)보다 크게
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
+        readinessProbe:                 # 추론 중에는 /health 응답이 늦어질 수 있어 여유를 둠
+          httpGet:
+            path: /health
+            port: 8001
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 6
+        livenessProbe:
+          tcpSocket:
+            port: 8001
+          periodSeconds: 10
+          failureThreshold: 6
