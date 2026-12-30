@@ -144,6 +144,9 @@ AI_SERVER_URL = os.getenv('AI_SERVER_URL', 'http://127.0.0.1:8001')
 AI_SERVICE_KEY = os.getenv('AI_SERVICE_KEY', 'dev-service-key')
 AI_TIMEOUT_SECONDS = 30
 
+# [16-03 STEP 6] Windows 카메라 프로그램 인증 키 (camera.key와 같은 값). 비어 있으면 카메라 요청 거부
+CAMERA_KEY = os.getenv('CAMERA_KEY', '')
+
 # [비동기] Celery + Redis — AI 추론(API-08·12)을 워커가 처리
 # INSPECTION_ASYNC=true 이면 POST는 202(PROCESSING)로 바로 응답, false면 기존 동기(201 + 결과)
 INSPECTION_ASYNC = os.getenv('INSPECTION_ASYNC', 'false').lower() == 'true'
