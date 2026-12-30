@@ -118,7 +118,7 @@ function postInspection(file, requestId) {
 // --- AI 검사 실행 (FR-O02, O03)
 $('analyze-btn').addEventListener('click', async () => {
   const f = $('image-input').files[0];
-  if (!f) { setMsg('검사할 사진을 선택하세요', true); return; }
+  if (!f) return cameraInspect();       // [16-03] 고른 사진이 없으면 edge16 카메라 사진으로 검사
   const btn = $('analyze-btn');
   busy(btn, true, '검사 중…'); clearResult(); setDecision('LOADING', '검사 중…'); setMsg('판정 미확정');
   lastRequestId = crypto.randomUUID();
@@ -126,6 +126,33 @@ $('analyze-btn').addEventListener('click', async () => {
   await handle(r, async () => handle(await postInspection(f, lastRequestId), null));
   busy(btn, false);
 });
+
+// --- [16-03 STEP 6] 카메라로 검사: 촬영 요청 → Windows 프로그램이 촬영·전송 → 검사 결과
+const CAMERA_WAIT_MS = 45000;
+async function cameraInspect() {
+  const btn = $('analyze-btn');
+  busy(btn, true, '검사 중…'); clearResult(); setMsg(''); setDecision('', '카메라 사진을 가져오는 중…');
+  await requestCamera();
+  busy(btn, false);
+}
+
+async function requestCamera() {
+  const fail = m => { setDecision('', '검사 전'); setMsg(m || '카메라 검사를 시작하지 못했습니다', true); };
+  const r = await apiFetch('/api/camera/requests/', { method: 'POST' });
+  if (!r.ok) return fail(r.message);
+  const limit = Date.now() + CAMERA_WAIT_MS;
+  while (Date.now() < limit) {
+    await new Promise(ok => setTimeout(ok, 500));
+    const s = await apiFetch('/api/camera/requests/' + r.data.request_id + '/');
+    if (!s.ok) return fail(s.message);
+    if (s.data.state === 'FAILED') return fail(s.data.message);
+    if (s.data.job_id) {
+      const j = await apiFetch('/api/inspections/' + s.data.job_id + '/');
+      return j.ok ? render(j.data) : fail(j.message);
+    }
+  }
+  fail('카메라 응답이 늦습니다. 잠시 뒤 다시 눌러 주세요');
+}
 
 // --- 재검사 (FR-O05)
 $('retry-btn').addEventListener('click', async () => {
