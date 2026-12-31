@@ -13,7 +13,7 @@
   </div>
   <section id="result-panel" class="result" aria-live="polite">   <!-- S03-05 -->
     <p id="result-text" class="decision">검사 대기</p>
-    <p id="inspection-message" class="msg">사진을 선택하세요</p>
+    <p id="inspection-message" class="msg">사진을 고르거나, 바로 [AI 검사 실행]을 누르면 카메라로 검사합니다</p>
     <div id="result-body" class="hidden">
       <p class="count-label">이물 개수</p>
       <p id="result-count" class="count"></p>
@@ -33,7 +33,7 @@
     <input id="image-input" class="visually-hidden" type="file" accept="image/jpeg,image/png">   <!-- S03-03 -->
     <label for="image-input" class="btn sub file-btn" style="margin:0;font-size:13px;color:var(--ink)">파일 선택</label>
     <span id="file-name">선택한 파일 없음</span>
-    <button id="analyze-btn" class="push" type="button" disabled>AI 검사 실행</button>            <!-- S03-04 -->
+    <button id="analyze-btn" class="push" type="button">AI 검사 실행</button>            <!-- S03-04 -->
   </div>
 </div>
 {% endblock %}
