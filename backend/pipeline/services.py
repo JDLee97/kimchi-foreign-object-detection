@@ -10,7 +10,9 @@ from django.utils import timezone
 from kombu.exceptions import OperationalError as BrokerError
 from redis.exceptions import RedisError
 
-from .models import PipelineRun, RunStatus
+from inspections.serializers import UTCDateTimeField
+
+from .models import MartDaily, MartDefectDaily, PipelineRun, RunStatus
 
 
 @dataclass
@@ -64,3 +66,36 @@ def _create_and_queue(**values):
             status=RunStatus.FAILED, error_code='QUEUE_UNAVAILABLE', ended_at=timezone.now())
         raise PipelineError(503, 'QUEUE_UNAVAILABLE', '작업 대기열에 연결할 수 없습니다') from e
     return run
+
+
+# ------------------------------------------------------------ API-22 현황 조회
+def daily_dashboard(day):
+    """게시된 마트만 읽음. 마트에 없는 날짜의 숫자는 0이 아니라 None (화면 '확인 불가')"""
+    days = [day - timedelta(days=n) for n in range(6, -1, -1)]
+    marts = {m.inspected_date: m for m in
+             MartDaily.objects.filter(inspected_date__range=(days[0], day)).select_related('run')}
+    mart = marts.get(day)
+    # 검사가 0건인 날은 마트에 행이 없음 → 그 날짜를 집계한 최근 성공 실행의 기준 시각을 씀
+    run = mart.run if mart else PipelineRun.objects.filter(
+        status=RunStatus.SUCCESS, scope__date_from__lte=day.isoformat(),
+        scope__date_to__gte=day.isoformat()).order_by('-ended_at').first()
+    cutoff_at = run.cutoff_at if run else None
+    defects = MartDefectDaily.objects.filter(inspected_date=day).order_by('-box_count', 'class_label')
+    return {
+        'date': day.isoformat(),
+        'cutoff_at': UTCDateTimeField().to_representation(cutoff_at),
+        'is_latest': cutoff_at is not None and timezone.localdate(cutoff_at) > day,
+        'total': mart.ok_count + mart.ng_count + mart.unknown_count if mart else None,
+        'ok': mart.ok_count if mart else None,
+        'ng': mart.ng_count if mart else None,
+        'unknown': mart.unknown_count if mart else None,
+        'failed': None,                                    # 실시간은 실패를 저장하지 않음
+        'ng_rate': _ng_rate(mart),
+        'ng_rate_7d': [{'date': d.isoformat(), 'ng_rate': _ng_rate(marts.get(d))} for d in days],
+        'defects': list(defects.values('class_label', 'box_count')),
+    }
+
+
+def _ng_rate(mart):
+    judged = mart.ok_count + mart.ng_count if mart else 0
+    return round(mart.ng_count / judged * 100, 1) if judged else None

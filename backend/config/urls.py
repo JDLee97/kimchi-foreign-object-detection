@@ -4,11 +4,13 @@ from accounts import web as aweb
 from inspections import web as iweb
 from inspections.metrics import metrics_view
 from inspections.pipeline_metrics import pipeline_metrics
+from pipeline.views import DashboardView
 
 urlpatterns = [
     # API
     path('api/', include('accounts.urls')),
     path('api/', include('inspections.urls')),
+    path('api/dashboard/daily/', DashboardView.as_view()),
     # [STEP 4 · 6회차] 화면 (05 화면설계서 1.1 화면 목록)
     path('login/', aweb.login_page),
     path('signup/', aweb.signup_page),
