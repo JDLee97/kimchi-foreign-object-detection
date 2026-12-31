@@ -18,5 +18,5 @@ def signup_page(request):
 
 @ensure_csrf_cookie
 def users_page(request):
-    return render(request, 'accounts/users.html')          # S04
+    return render(request, 'accounts/users.html')          # S09
 

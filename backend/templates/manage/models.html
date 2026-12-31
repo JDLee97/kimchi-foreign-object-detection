@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}AI 모델{% endblock %}
+{% block tabs %}{% include 'manage/_tabs.html' with tab='models' %}{% endblock %}
+{% block content %}
+<!-- S08 AI 모델 (05 2.10절)
+     API-27 GET  /api/models/ → model-list: model_key, model_version, state, training_info.dataset, inspection_count, applied_at
+     API-28 GET  /api/models/distribution/?days=30 → dist-list, dist-bars: model_version, total, ok, ng, unknown, failed, unknown_rate
+     API-29 POST /api/models/{id}/activate/ ← dialog-ok
+     data-api 칸은 API가 없으면 '코드 작성 필요'로 표시됨 (js/api_ready.js) -->
+<h2 style="margin-bottom:10px">모델 버전 · 적용 상태</h2>                                    <!-- S08-01, S08-03 -->
+<div class="panel table-wrap"><table class="tall">
+  <thead><tr><th>모델</th><th>버전</th><th>적용 상태</th><th>학습 데이터</th><th>운영 검사 수</th><th>적용일</th><th>관리</th></tr></thead>
+  <tbody id="model-list" data-api="models"></tbody>
+</table></div>
+<p id="model-message" class="msg" role="status"></p>
+<section class="section">                                                                    <!-- S08-02 -->
+  <div class="row wrap-sm" style="gap:40px;margin-bottom:10px"><h2>버전별 운영 판정 분포</h2><span class="note" style="margin:0">최근 30일 실시간 검사에서 AI가 낸 판정 · 사람 확인 없음</span></div>
+  <div class="dist">
+    <div class="panel table-wrap"><table class="tall">
+      <thead><tr><th>버전</th><th>검사 수</th><th>OK</th><th>NG</th><th>UNKNOWN</th><th>FAILED</th><th>판정불가율</th></tr></thead>
+      <tbody id="dist-list" data-api="models"></tbody>
+    </table></div>
+    <section class="panel pad"><h3>판정 비율 (100%)</h3><div id="dist-bars" data-api="models"></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#16a34a"></i>OK</span><span><i class="swatch" style="background:#dc2626"></i>NG</span>
+        <span><i class="swatch" style="background:#eab308"></i>UNKNOWN</span>
+      </div></section>
+  </div>
+  <p class="note" style="margin-top:14px">※ 사람 검토가 없는 운영 판정 분포로, 정확도가 아니라 새 모델 적용 후 추세 확인용입니다. 적용 중인 모델은 항상 1개입니다.</p>
+</section>
+<dialog id="model-dialog"><h2 id="dialog-title"></h2><div id="dialog-body"></div>
+  <div class="row"><button id="dialog-cancel" class="sub" type="button">닫기</button><button id="dialog-ok" type="button">적용</button></div></dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/api_ready.js' %}"></script><script src="{% static 'js/models.js' %}"></script>{% endblock %}

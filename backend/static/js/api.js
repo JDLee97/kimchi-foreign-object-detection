@@ -55,8 +55,8 @@ async function apiFetch(url, options = {}, retried = false) {
   } catch (e) {
     return { ok: false, status: 0, data: null, error_code: 'NETWORK', message: '서버에 연결할 수 없습니다', job_id: null };
   }
-  // 로그인 실패(401)는 토큰 만료가 아님 → 갱신하지 않고 오류를 화면에 표시
-  if (res.status === 401 && !retried && !url.startsWith('/api/auth/')) {
+  // 로그인 화면의 401은 '아이디·비밀번호 불일치'라 다시 로그인으로 보내지 않음 (보내면 오류 문구가 바로 사라짐)
+  if (res.status === 401 && !retried && location.pathname !== '/login/') {
     const rr = await refreshAccess();
     if (rr.ok) return apiFetch(url, options, true);
     location.href = '/login/';
@@ -64,32 +64,16 @@ async function apiFetch(url, options = {}, retried = false) {
   return parse(res);
 }
 
-// 서버에서 받은 글자를 innerHTML에 넣을 때 사용 (태그로 실행되지 않게)
-function escapeHtml(value) {
-  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(value).replace(/[&<>"']/g, c => map[c]);
-}
-
 async function logout() {
-  await fetch('/api/auth/logout/', {
-    method: 'POST', credentials: 'same-origin',
-    headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
-  });
+  try {
+    await fetch('/api/auth/logout/', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
+    });
+  } catch (e) { /* 서버 오류여도 화면에서는 로그아웃 처리 (H-03) */ }
   accessToken = null; currentUser = null;
   location.href = '/login/';
 }
 
-const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/' };
+const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/dashboard/' };
 const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자' };
-
-// 이물 유형별 화면 이름과 색. S03·S04의 박스와 개수 목록이 같이 사용 (DB·API 값은 영문 class_label 그대로)
-const DEFECT_TYPES = {
-  leaf_paper: { name: '나뭇잎·종이', color: '#dc2626' },
-  plastic_stone_metal: { name: '플라스틱·돌·금속', color: '#2563eb' },
-  branch: { name: '나뭇가지', color: '#ea580c' },
-  insect: { name: '벌레', color: '#7c3aed' },
-  disease_browning: { name: '병해·갈변', color: '#a16207' },
-  green_onion_pepper: { name: '파·고추', color: '#0f766e' },
-};
-const typeName = label => DEFECT_TYPES[label]?.name ?? label;            // 목록에 없으면 영문 그대로
-const typeColor = label => DEFECT_TYPES[label]?.color ?? '#475569';

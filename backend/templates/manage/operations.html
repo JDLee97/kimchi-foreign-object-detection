@@ -1,0 +1,47 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}장치·데이터 운영{% endblock %}
+{% block tabs %}{% include 'manage/_tabs.html' with tab='operations' %}{% endblock %}
+{% block content %}
+<!-- S07 장치·데이터 운영 (05 2.9절)
+     API-16 GET /api/devices/ → device-list: camera_ref, display_ref, config_status, last_connected_at
+     API-23 POST /api/pipeline-runs/ ← date-from, date-to (scope)
+     API-24 GET  /api/pipeline-runs/ → publish-text: latest_success   run-history: results[]
+     API-25 GET  /api/pipeline-runs/{id}/ → steps, step-list: checkpoint   quality-text, dead-letter: quality
+     API-26 POST /api/pipeline-runs/{id}/retry/ ← retry-run-btn
+     data-api 칸은 API가 없으면 '코드 작성 필요'로 표시됨 (js/api_ready.js) -->
+<h2 style="margin-bottom:8px">카메라 연결 설정 (읽기 전용)</h2>                                            <!-- S07-01 -->
+<div class="panel table-wrap"><table>
+  <thead><tr><th>등록 장비</th><th>표시명</th><th>설정 상태</th><th>최근 연결</th></tr></thead>
+  <tbody id="device-list" data-api="live"></tbody>
+</table></div>
+<p class="note">주소 · 비밀번호 등 연결 정보는 표시하지 않습니다</p>
+
+<section class="section">
+  <h2>Lakehouse / Data Mart 집계</h2>
+  <div class="row wrap-sm">                                                                               <!-- S07-02 -->
+    <input id="date-from" data-api="pipeline" type="date" style="width:170px" aria-label="집계 시작 날짜"> ~
+    <input id="date-to" data-api="pipeline" type="date" style="width:170px" aria-label="집계 종료 날짜">
+    <button id="run-btn" data-api="pipeline" style="min-width:108px" type="button">실행</button>
+    <b id="run-id" style="margin-left:auto;color:var(--ink)"></b>
+  </div>
+  <p id="run-message" class="msg hidden" role="status"></p>
+  <div id="steps" class="steps"></div>                                                                    <!-- S07-03 -->
+  <div class="panel table-wrap"><table>                                                                   <!-- S07-04 -->
+    <thead><tr><th>단계</th><th>상태</th><th>입력 건수</th><th>출력 건수</th><th>제외 건수</th><th>오류</th></tr></thead>
+    <tbody id="step-list" data-api="pipeline"></tbody>
+  </table></div>
+  <div class="publish"><b style="color:var(--ink)">게시 상태</b><span id="publish-text" data-api="pipeline">-</span></div>     <!-- S07-05 -->
+  <div class="two">
+    <section class="panel pad">                                                                           <!-- S07-06 -->
+      <h3>품질 보고 · Dead Letter</h3>
+      <p><span id="quality-text" data-api="pipeline">-</span> <span id="quality-pill" class="pill hidden" style="margin-left:24px"></span></p>
+      <p id="dead-letter" class="note"></p>
+    </section>
+    <section class="panel pad row between">                                                               <!-- S07-07 -->
+      <div><h3>실행 이력 · 재처리</h3><div id="run-history" data-api="pipeline"></div></div>
+      <button id="retry-run-btn" data-api="pipeline" class="sub" type="button" disabled>재처리</button>
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/api_ready.js' %}"></script><script src="{% static 'js/operations.js' %}"></script>{% endblock %}

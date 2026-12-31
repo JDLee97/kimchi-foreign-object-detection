@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const msg = $('signup-message');
 let checkedName = null;      // 중복 확인 통과한 아이디
 
-function show(text, isErr) { msg.textContent = text; msg.className = 'msg ' + (isErr ? 'err' : 'ok'); }
+function show(text, isErr) { msg.textContent = text; msg.className = 'box-msg' + (isErr ? ' err' : ''); }
 
 $('signup-username').addEventListener('input', () => {    // 아이디 바꾸면 확인 초기화
   checkedName = null; $('signup-btn').disabled = true; show('');
@@ -17,8 +17,18 @@ $('check-username-btn').addEventListener('click', async () => {
   else show('이미 사용 중인 아이디입니다', true);
 });
 
+// 비밀번호 확인: 입력할 때마다 일치 여부 표시 (S02-03)
+function showMatch() {
+  const a = $('signup-password').value, b = $('signup-password-confirm').value, el = $('password-match');
+  el.textContent = !b ? '' : a === b ? '비밀번호가 일치합니다' : '비밀번호가 일치하지 않습니다';
+  el.style.color = a === b ? 'var(--ok)' : 'var(--ng)';
+}
+['signup-password', 'signup-password-confirm'].forEach(id => $(id).addEventListener('input', showMatch));
+
 $('signup-btn').addEventListener('click', async () => {
   if ($('signup-password').value !== $('signup-password-confirm').value) { show('비밀번호가 일치하지 않습니다', true); return; }
+  if (!$('signup-password').value) { show('비밀번호를 입력하세요', true); return; }
+  if (!$('signup-name').value.trim()) { show('이름을 입력하세요', true); return; }
   if (!$('signup-email').value.trim()) { show('이메일을 입력하세요', true); return; }
   const btn = $('signup-btn');
   busy(btn, true);

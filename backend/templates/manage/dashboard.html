@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}현황{% endblock %}
+{% block tabs %}{% include 'manage/_tabs.html' with tab='dashboard' %}{% endblock %}
+{% block content %}
+<!-- S06 현황 (05 2.8절)
+     API-22 GET /api/dashboard/daily/?date= → id와 응답 필드
+       cutoff-pill: cutoff_at, is_latest   d-total: total   d-ok: ok   d-ng: ng   d-unknown: unknown   d-failed: failed
+       d-ng_rate: ng_rate   line-chart: ng_rate_7d[]   defect-bars: defects[]
+     data-api 칸은 API가 없으면 '코드 작성 필요'로 표시됨 (js/api_ready.js) -->
+<div class="row wrap-sm">                                          <!-- S06-01 -->
+  <input id="date-input" data-api="dashboard" type="date" style="width:196px" aria-label="조회 날짜">
+  <button id="search-btn" data-api="dashboard" style="min-width:99px" type="button">조회</button>
+  <span id="cutoff-pill" class="pill" style="margin-left:auto;height:31px;padding:0 28px">집계 기준 -</span>
+</div>
+<p id="dash-message" class="msg err hidden" role="alert"></p>
+<div class="stats six">                                            <!-- S06-02 -->
+  <div class="stat"><h3>검사량</h3><b id="d-total">-</b><span>건</span></div>
+  <div class="stat ok"><h3>OK</h3><b id="d-ok">-</b><span>건</span></div>
+  <div class="stat ng"><h3>NG</h3><b id="d-ng">-</b><span>건</span></div>
+  <div class="stat unknown"><h3>UNKNOWN</h3><b id="d-unknown">-</b><span>건</span></div>
+  <div class="stat failed"><h3>FAILED</h3><b id="d-failed">-</b><span>건</span></div>
+  <div class="stat ng"><h3>NG 비율</h3><b id="d-ng_rate">-</b><span>%</span></div>
+</div>
+<p class="note" style="text-align:right">NG 비율 = NG / (OK+NG) × 100 · AI 최초 판정 기준</p>
+<div class="charts">
+  <section class="panel pad"><h2>일별 NG 비율 (최근 7일)</h2><div id="line-chart" data-api="dashboard"></div></section>        <!-- S06-03 -->
+  <section class="panel pad"><h2>이물 유형별 검출 수</h2><div id="defect-bars" data-api="dashboard" style="padding-top:12px"></div>
+    <p class="note" style="margin-top:24px">단위: 검출 객체 수 (검사 건수 아님)</p></section>             <!-- S06-04 -->
+</div>
+<p class="note" style="margin-top:28px">※ 실시간 검사만 집계합니다. 장치·데이터 운영에서 게시된 집계 결과 기준이며, 실시간 검사에는 FAILED로 저장되는 값이 없어 '-'로 표시합니다.</p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/api_ready.js' %}"></script><script src="{% static 'js/dashboard.js' %}"></script>{% endblock %}

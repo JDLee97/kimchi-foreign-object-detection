@@ -1,6 +1,6 @@
-// S03 사진 검사 (05 4절 ④ 기능 기본 정보, ⑤ 동작 설계, ⑥ 상태별 처리)
+// S03 사진 검사 (05 2.5절·3.4절)
 const $ = id => document.getElementById(id);
-const LABEL = { OK: '이물 미검출 (OK)', NG: '이물 검출 (NG)', UNKNOWN: '판정불가 (UNKNOWN)', FAILED: '검사실패' };
+const LABEL = { OK: '이물 미검출 (OK)', NG: '이물 검출 (NG)', UNKNOWN: '판정불가 (UNKNOWN)', FAILED: '검사실패 (FAILED)' };
 const REASON = { FOREIGN_OBJECT: '이물 검출', LOW_CONFIDENCE: '신뢰도 낮음', INPUT_INVALID: '입력 사진 부적합' };
 const BROWSER_TIMEOUT_MS = 40000;    // 서버 FastAPI timeout(30초)보다 길게 (05 4절)
 let currentJob = null;
@@ -10,10 +10,11 @@ const POLL_MS = 1000, POLL_MAX = 90;    // 최대 90초 (서버는 2분 지나�
 let pollTimer = null;
 
 function setMsg(t, err) { $('inspection-message').textContent = t || ''; $('inspection-message').className = 'msg' + (err ? ' err' : ''); }
-function setDecision(key, text) { const el = $('result-text'); el.className = 'decision ' + (key || ''); el.textContent = text; }
+// key: OK·NG·UNKNOWN·FAILED·LOADING 또는 '' → 결과 칸 전체 색이 바뀜
+function setDecision(key, text) { $('result-panel').className = 'result ' + (key || ''); $('result-text').textContent = text; }
 function clearResult() {
-  clearTimeout(pollTimer);
-  $('result-details').innerHTML = ''; const c = $('bbox-canvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  clearTimeout(pollTimer); lastResult = null;
+  $('result-body').classList.add('hidden'); const c = $('bbox-canvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
   $('retry-btn').classList.add('hidden'); $('reload-btn').classList.add('hidden'); $('job-status').textContent = '';
 }
 
@@ -21,13 +22,21 @@ function clearResult() {
 $('image-input').addEventListener('change', () => {
   clearResult(); setMsg('');
   const f = $('image-input').files[0];
-  if (!f) return;
+  $('analyze-btn').disabled = true;
+  $('file-name').textContent = f ? f.name : '선택한 파일 없음';
+  if (!f) { showImage(null); setDecision('', '검사 대기'); setMsg('사진을 선택하세요'); return; }
   if (!['image/jpeg', 'image/png'].includes(f.type) || f.size > 10 * 1024 * 1024) {
-    setMsg('JPEG·PNG, 10MB 이하만 가능합니다', true); return;
+    showImage(null); setDecision('', '검사 대기'); setMsg('JPEG·PNG, 10MB 이하만 가능합니다', true); return;
   }
-  $('preview-img').src = URL.createObjectURL(f);
-  setDecision('', '검사 전');
+  showImage(URL.createObjectURL(f));
+  $('analyze-btn').disabled = false;
+  setDecision('', '검사 대기'); setMsg('[AI 검사 실행]을 누르세요');
 });
+
+function showImage(url) {
+  if (url) $('preview-img').src = url; else $('preview-img').removeAttribute('src');
+  $('stage-guide').classList.toggle('hidden', !!url);
+}
 
 // --- 결과 그리기
 async function render(job) {
@@ -37,30 +46,30 @@ async function render(job) {
     (job.retry_of_job_id ? ' (원래 작업 ' + job.retry_of_job_id.slice(0, 8) + ')' : '');
   $('retry-btn').classList.toggle('hidden', job.status !== 'FAILED');
   $('reload-btn').classList.toggle('hidden', job.status !== 'PROCESSING');
-  if (job.status === 'PROCESSING') { setDecision('', '검사 중… · 판정 미확정'); startPolling(job.job_id); return; }
+  if (job.status === 'PROCESSING') { setDecision('LOADING', '검사 중…'); setMsg('판정 미확정'); startPolling(job.job_id); return; }
   if (job.status === 'FAILED') {
     setDecision('FAILED', LABEL.FAILED); setMsg(job.message || '검사하지 못했습니다', true);
-    $('result-details').innerHTML = ''; return;
+    $('result-body').classList.add('hidden'); return;
   }
   const r = job.result;
   setDecision(r.ai_decision, LABEL[r.ai_decision]); setMsg('');
   // 사진은 API-15로 (Authorization 헤더가 필요해서 img src에 주소를 바로 못 넣음 → blob으로 받음)
   // [문서-S4-02] 05 4절에 이 방법이 없음
+  let imageError = false;
   const res = await fetch(r.image_url, { headers: { Authorization: 'Bearer ' + accessToken } });
   if (res.ok) {
     const img = $('preview-img');
-    img.src = URL.createObjectURL(await res.blob());
+    showImage(URL.createObjectURL(await res.blob()));
     await img.decode().catch(() => {});
-    drawBoxes(r);
-  }
-  const counts = {};
-  r.detections.forEach(d => counts[d.class_label] = (counts[d.class_label] || 0) + 1);
-  const lines = r.detection_count === 0 ? ['검출된 이물 없음'] :
-    ['검출 ' + r.detection_count + '개'].concat(
-      Object.entries(counts).map(([k, v]) => '<span style="color:' + typeColor(k) + '">' + escapeHtml(typeName(k)) + ' ' + v + '개</span>'),
-      r.detections.map(d => '#' + d.detection_index + ' ' + escapeHtml(typeName(d.class_label)) + ' ' + (d.confidence * 100).toFixed(0) + '%'));
-  if (r.reasons.length) lines.push('사유: ' + r.reasons.map(x => REASON[x] || escapeHtml(x)).join(', '));
-  $('result-details').innerHTML = lines.map(t => '<li>' + t + '</li>').join('');
+    lastResult = r; drawBoxes(r);
+  } else imageError = true;
+  $('result-body').classList.remove('hidden');
+  $('result-count').textContent = r.detection_count + '건';
+  $('result-details').innerHTML = typeList(r.detections);
+  $('result-scores').textContent = r.detections.length ?
+    '신뢰도 ' + r.detections.map(d => '#' + d.detection_index + ' ' + className(d.class_label) + ' ' + d.confidence.toFixed(2)).join(' · ') : '';
+  if (r.reasons.length) setMsg('사유: ' + r.reasons.map(x => REASON[x] || x).join(', '));
+  if (imageError) setMsg('판정은 끝났지만 사진을 불러오지 못했습니다', true);
 }
 
 // [비동기] PROCESSING이 끝날 때까지 1초마다 조회 → SUCCESS/FAILED면 결과 그리기
@@ -76,18 +85,13 @@ function startPolling(jobId, n = 0) {
 }
 
 function drawBoxes(r) {
-  // BBox는 원본 px → 표시 크기 비율로 줄여 그림 (05 4절 ⑥ 아래)
+  // BBox는 원본 px → 표시 크기 비율로 줄여 그림
   const img = $('preview-img'), c = $('bbox-canvas');
   c.width = img.clientWidth; c.height = img.clientHeight;
-  const s = img.clientWidth / r.image_width, ctx = c.getContext('2d');
-  ctx.lineWidth = 3; ctx.font = '14px sans-serif';
-  r.detections.forEach(d => {
-    const [x1, y1, x2, y2] = d.bbox.map(v => v * s);
-    ctx.strokeStyle = typeColor(d.class_label);
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.fillStyle = ctx.strokeStyle; ctx.fillText(typeName(d.class_label), x1 + 4, y1 + 16);
-  });
+  paintBoxes(c.getContext('2d'), r.detections, img.clientWidth / r.image_width);
 }
+let lastResult = null;
+window.addEventListener('resize', () => { if (lastResult) drawBoxes(lastResult); });   // 창 크기가 바뀌면 다시 그림
 
 // --- 응답 처리 (05 4절 ⑤ 흐름도)
 async function handle(r, resend) {
@@ -116,7 +120,7 @@ $('analyze-btn').addEventListener('click', async () => {
   const f = $('image-input').files[0];
   if (!f) { setMsg('검사할 사진을 선택하세요', true); return; }
   const btn = $('analyze-btn');
-  busy(btn, true, '검사 중…'); clearResult(); setDecision('', '검사 중… · 판정 미확정');
+  busy(btn, true, '검사 중…'); clearResult(); setDecision('LOADING', '검사 중…'); setMsg('판정 미확정');
   lastRequestId = crypto.randomUUID();
   const r = await postInspection(f, lastRequestId);
   await handle(r, async () => handle(await postInspection(f, lastRequestId), null));

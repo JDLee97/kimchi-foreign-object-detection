@@ -1,0 +1,19 @@
+# Jetson(엣지) AI 서버 사용 설정 — PC의 ai-server 컨테이너 없이 실행
+# 실행: docker compose -f compose.yaml -f compose.override.yaml -f compose.edge.yaml up -d django worker db redis
+services:
+  django:
+    environment:
+      AI_SERVER_URL: "http://192.168.40.209:8001"
+
+  worker:
+    environment:
+      AI_SERVER_URL: "http://192.168.40.209:8001"
+    depends_on: !override
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 기본 실행 대상에서 제외 (필요할 때만 --profile local-ai)
+  ai-server:
+    profiles: ["local-ai"]
