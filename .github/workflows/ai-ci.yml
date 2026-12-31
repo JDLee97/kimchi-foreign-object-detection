@@ -2,7 +2,7 @@ name: FastAPI CI
 
 on:
   push:
-    branches: [main, chore/ai-ci]
+    branches: [main, hasol]
     paths:
       - 'ai-server/**'
       - 'ci/**'

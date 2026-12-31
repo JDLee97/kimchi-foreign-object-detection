@@ -1,6 +1,7 @@
 // S04 실시간 검사 (05 2.6절·3.5절, API-16~21)
 const $ = id => document.getElementById(id);
-const FRAME_MS = 5000, POLL_MS = 1000, WAIT_MAX_MS = 30000;   // 5초마다 전송, 1초마다 결과 조회, 결과는 최대 30초 기다림
+const FRAME_MS = Number($('live-video').dataset.interval) * 1000;   // 프레임 전송 간격 (settings)
+const POLL_MS = 1000, WAIT_MAX_MS = 30000;   // 1초마다 결과 조회, 결과는 최대 30초 기다림
 let session = null, stream = null, timers = [];
 let sent = null;          // 마지막으로 보낸 프레임 {id, at, width, height}
 let shownId = null, clockGap = 0, lost = false, polling = false, sending = false;

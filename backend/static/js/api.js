@@ -5,6 +5,7 @@
 // - 오류 응답은 {status, error_code, message, job_id, data}로 정리
 let accessToken = null;
 let currentUser = null;
+let refreshing = null;   // 진행 중인 토큰 갱신 (없으면 null)
 
 function getCookie(name) {
   const m = document.cookie.match('(^|;)\\s*' + name + '=([^;]*)');
@@ -22,7 +23,7 @@ async function parse(res) {
   };
 }
 
-async function refreshAccess() {
+async function requestRefresh() {
   const res = await fetch('/api/auth/refresh/', {
     method: 'POST', credentials: 'same-origin',
     headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
@@ -30,6 +31,14 @@ async function refreshAccess() {
   const r = await parse(res);
   if (r.ok) { accessToken = r.data.access; currentUser = r.data.user; }
   return r;
+}
+
+// refresh 토큰은 한 번 쓰면 폐기됨 → 동시에 호출되면 요청은 1번만 보내고 결과를 같이 기다림
+function refreshAccess() {
+  if (!refreshing) {
+    refreshing = requestRefresh().finally(() => { refreshing = null; });
+  }
+  return refreshing;
 }
 
 async function apiFetch(url, options = {}, retried = false) {

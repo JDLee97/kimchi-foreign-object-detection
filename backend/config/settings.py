@@ -106,6 +106,8 @@ AUTH_USER_MODEL = 'accounts.User'
 
 # [STEP 2 · 4회차] 사진 저장 위치 — 03 테이블명세서 8절 'media/inspections/YYYY/MM/DD/<job_id>.<확장자>'
 MEDIA_ROOT = BASE_DIR / 'media'
+# 집계 파일 위치 — 02 ERD 6.2절 'warehouse/{bronze,silver,dead_letter,gold}/...'
+WAREHOUSE_ROOT = BASE_DIR / 'warehouse'
 
 
 # [STEP 2 · 4회차] DRF 공통 설정 → [STEP 3 · 5회차] 인증을 JWT로 교체
@@ -150,6 +152,15 @@ INSPECTION_ASYNC = os.getenv('INSPECTION_ASYNC', 'false').lower() == 'true'
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6381/0')
 CELERY_TASK_IGNORE_RESULT = True          # 결과는 DB(inspection_job)에 저장하므로 Celery 결과 저장 안 함
 CELERY_TASK_ALWAYS_EAGER = False          # 테스트에서만 True (워커 없이 바로 실행)
+
+# 실시간 검사 (04 API-19): 화면이 프레임을 보내는 간격
+LIVE_FRAME_INTERVAL_SECONDS = 5
+# 실시간 검사 (04 API-17): 이 시간 넘게 결과가 없는 세션은 다음 [시작] 때 종료로 정리
+LIVE_SESSION_STALE_SECONDS = 120
+
+# 집계 (04 API-23): 기준 시각 = 실행 시각 - 2분. 30분 넘게 실행 중이면 FAILED(INTERRUPTED)로 정리
+PIPELINE_CUTOFF_DELAY_SECONDS = 120
+PIPELINE_STALE_SECONDS = 1800
 
 # [구간 로그] 'inspections' 로그를 INFO부터 콘솔에 출력 (django·worker 공통, 목록은 log.md)
 LOGGING = {

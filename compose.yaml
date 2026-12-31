@@ -18,6 +18,8 @@ x-backend: &backend
     # Django가 업로드 사진을 저장하고(services.py) Worker가 같은 사진을 읽음(tasks.py → ai_client.py)
     # → 두 컨테이너가 같은 폴더를 써야 함 (MEDIA_ROOT = /app/media)
     - ./backend/media:/app/media
+    # 집계 파일. Worker가 만들고(pipeline/aggregate.py) Django가 품질 보고를 읽음 (WAREHOUSE_ROOT = /app/warehouse)
+    - ./warehouse:/app/warehouse
   depends_on:
     db:
       condition: service_healthy
