@@ -2,29 +2,39 @@
 {% block title %}사진 검사{% endblock %}
 {% block tabs %}{% include 'inspections/_tabs.html' with tab='photo' %}{% endblock %}
 {% block content %}
-<!-- S03 사진 검사 (05 4절) -->
-<div class="grid2">
-  <section class="card">
-    <div class="stage">
-      <img id="preview-img" alt="검사 사진">          <!-- ① -->
-      <canvas id="bbox-canvas"></canvas>              <!-- ② -->
+<!-- S03 사진 검사 (05 2.5절) -->
+<div class="inspect">
+  <h2>사진 업로드 · 검사 결과</h2>
+  <h2 class="t2">AI 판정</h2>
+  <div class="stage">
+    <img id="preview-img" alt="검사 사진">                 <!-- S03-01 -->
+    <canvas id="bbox-canvas"></canvas>                     <!-- S03-02 -->
+    <p id="stage-guide" class="stage-guide">사진을 고르면 여기에 보이고, 검사 후 같은 자리에 검출 위치가 표시됩니다</p>
+  </div>
+  <section id="result-panel" class="result" aria-live="polite">   <!-- S03-05 -->
+    <p id="result-text" class="decision">검사 대기</p>
+    <p id="inspection-message" class="msg">사진을 선택하세요</p>
+    <div id="result-body" class="hidden">
+      <p class="count-label">이물 개수</p>
+      <p id="result-count" class="count"></p>
+      <p class="sub-title">유형별 개수</p>
+      <ul id="result-details" class="types"></ul>
+      <p id="result-scores" class="scores"></p>
     </div>
-    <div class="row" style="margin-top:12px">
-      <input id="image-input" type="file" accept="image/jpeg,image/png">   <!-- ③ -->
-      <button id="analyze-btn" style="white-space:nowrap">AI 검사 실행</button> <!-- ④ -->
+    <p id="job-status" class="scores"></p>
+    <div class="row" style="margin-top:14px">
+      <button id="retry-btn" class="sub hidden" type="button">재검사</button>       <!-- S03-06 -->
+      <button id="reload-btn" class="sub hidden" type="button">다시 조회</button>   <!-- S03-07 -->
     </div>
   </section>
-  <section class="card">
-    <h2>AI 판정</h2>
-    <div id="result-text" class="decision">사진을 선택하세요</div>        <!-- ⑤ -->
-    <ul id="result-details"></ul>                                         <!-- ⑥ -->
-    <div id="job-status" class="msg"></div>                               <!-- ⑦ -->
-    <p id="inspection-message" class="msg"></p>                           <!-- ⑧ -->
-    <div class="row">
-      <button id="retry-btn" class="hidden">재검사</button>              <!-- ⑨ -->
-      <button id="reload-btn" class="sub hidden">다시 조회</button>       <!-- ⑩ -->
-    </div>
-  </section>
+</div>
+<div class="inspect">
+  <div class="actions-row">
+    <input id="image-input" class="visually-hidden" type="file" accept="image/jpeg,image/png">   <!-- S03-03 -->
+    <label for="image-input" class="btn sub file-btn" style="margin:0;font-size:13px;color:var(--ink)">파일 선택</label>
+    <span id="file-name">선택한 파일 없음</span>
+    <button id="analyze-btn" class="push" type="button" disabled>AI 검사 실행</button>            <!-- S03-04 -->
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/photo.js' %}"></script>{% endblock %}
