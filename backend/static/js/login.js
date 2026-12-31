@@ -2,7 +2,7 @@
 const btn = document.getElementById('login-btn');
 const msg = document.getElementById('login-message');
 const MSG = {
-  INVALID_CREDENTIALS: '아이디 또는 비밀번호가 맞지 않습니다',
+  INVALID_CREDENTIALS: '아이디 또는 비밀번호가 일치하지 않습니다',
   ACCOUNT_PENDING: '관리자 승인 대기 중입니다',
   ACCOUNT_INACTIVE: '사용이 중지된 계정입니다',
 };
@@ -10,7 +10,7 @@ const MSG = {
 async function doLogin() {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
-  msg.className = 'msg err';
+  msg.textContent = '';
   if (!username || !password) { msg.textContent = '아이디와 비밀번호를 입력하세요'; return; }
   btn.disabled = true;
   const r = await apiFetch('/api/auth/login/', { method: 'POST', body: { username, password } });

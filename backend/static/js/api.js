@@ -46,7 +46,8 @@ async function apiFetch(url, options = {}, retried = false) {
   } catch (e) {
     return { ok: false, status: 0, data: null, error_code: 'NETWORK', message: '서버에 연결할 수 없습니다', job_id: null };
   }
-  if (res.status === 401 && !retried) {
+  // 로그인 화면의 401은 '아이디·비밀번호 불일치'라 다시 로그인으로 보내지 않음 (보내면 오류 문구가 바로 사라짐)
+  if (res.status === 401 && !retried && location.pathname !== '/login/') {
     const rr = await refreshAccess();
     if (rr.ok) return apiFetch(url, options, true);
     location.href = '/login/';
@@ -55,13 +56,15 @@ async function apiFetch(url, options = {}, retried = false) {
 }
 
 async function logout() {
-  await fetch('/api/auth/logout/', {
-    method: 'POST', credentials: 'same-origin',
-    headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
-  });
+  try {
+    await fetch('/api/auth/logout/', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') || '' },
+    });
+  } catch (e) { /* 서버 오류여도 화면에서는 로그아웃 처리 (H-03) */ }
   accessToken = null; currentUser = null;
   location.href = '/login/';
 }
 
-const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/users/' };
+const HOME_BY_ROLE = { OPERATOR: '/inspect/photo/', ADMIN: '/manage/dashboard/' };
 const ROLE_NAME = { OPERATOR: '작업자', ADMIN: '관리자' };
