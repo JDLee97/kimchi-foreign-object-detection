@@ -75,12 +75,12 @@ class DbConstraintTest(TestCase):
     def test_D12_run_failed_without_error(self):
         now = timezone.now()
         self.assertRejected(lambda: PipelineRun.objects.create(
-            status='FAILED', cutoff_at=now, started_at=now, ended_at=now))
+            status='FAILED', scope={}, cutoff_at=now, started_at=now, ended_at=now))
 
     def test_D13_two_running(self):
         now = timezone.now()
-        PipelineRun.objects.create(cutoff_at=now, started_at=now)
-        self.assertRejected(lambda: PipelineRun.objects.create(cutoff_at=now, started_at=now))
+        PipelineRun.objects.create(scope={}, cutoff_at=now, started_at=now)
+        self.assertRejected(lambda: PipelineRun.objects.create(scope={}, cutoff_at=now, started_at=now))
 
     def test_extra_finished_before_created(self):
         self.assertRejected(lambda: InspectionJob.objects.filter(pk=self.job.pk).update(
