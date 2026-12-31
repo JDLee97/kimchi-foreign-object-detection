@@ -9,6 +9,7 @@
      API-19 POST  /api/live-sessions/{id}/frames/ ← 5초마다 image, captured_at
      API-20 POST  /api/live-sessions/{id}/end/ ← end-btn
      API-21 PATCH /api/live-sessions/{id}/camera-status/ ← 카메라 끊김, reconnect-btn
+     USB 카메라: GET /api/camera/status/ → 목록에 추가, POST /api/camera/requests/ (session_id) ← 10초마다, GET /api/camera/photos/{event_id}/
      data-api 칸은 API가 없으면 '코드 작성 필요'로 표시됨 (js/api_ready.js) -->
 <div class="live-top">
   <div class="camera">                                             <!-- S04-01 -->
@@ -27,9 +28,10 @@
   <h2>실시간 영상 · AI 박스</h2>
   <h2 class="t2">검출 현황</h2>
   <div class="stage live-stage">                                   <!-- S04-02 -->
-    <div id="live-banner" class="live-banner"><span id="banner-text">검사 대기</span><small>추론 {{ interval }}초에 1장 (1분 {{ per_minute }}장) · 프레임 1장 = 검사 1건</small></div>
+    <div id="live-banner" class="live-banner"><span id="banner-text">검사 대기</span><small id="live-rate">추론 {{ interval }}초에 1장 (1분 {{ per_minute }}장) · 프레임 1장 = 검사 1건</small></div>
     <div class="video-box">
-      <video id="live-video" data-interval="{{ interval }}" muted playsinline></video>
+      <video id="live-video" data-interval="{{ interval }}" data-camera-interval="{{ camera_interval }}" muted playsinline></video>
+      <img id="live-photo" class="hidden" alt="방금 촬영한 사진">
       <canvas id="live-canvas"></canvas>
       <span id="last-frame" class="last-frame hidden">마지막 영상</span>
       <p id="live-guide" data-api="live" class="stage-guide">카메라를 고르고 [시작]을 누르세요</p>

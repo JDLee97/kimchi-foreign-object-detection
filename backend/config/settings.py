@@ -158,6 +158,8 @@ CELERY_TASK_ALWAYS_EAGER = False          # 테스트에서만 True (워커 없�
 
 # 실시간 검사 (04 API-19): 화면이 프레임을 보내는 간격
 LIVE_FRAME_INTERVAL_SECONDS = 5
+# 실시간 검사에서 USB 카메라(카메라 프로그램)로 촬영하는 간격
+LIVE_CAMERA_INTERVAL_SECONDS = 10
 # 실시간 검사 (04 API-17): 이 시간 넘게 결과가 없는 세션은 다음 [시작] 때 종료로 정리
 LIVE_SESSION_STALE_SECONDS = 120
 
