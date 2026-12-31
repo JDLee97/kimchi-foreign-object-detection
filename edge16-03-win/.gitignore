@@ -1,0 +1,10 @@
+# 인증 키 (PC마다 다름, 공개 금지)
+camera.key
+
+# 촬영 결과와 이전 버전
+photos/
+old/
+
+# Python
+.venv/
+__pycache__/

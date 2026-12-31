@@ -131,6 +131,10 @@ uvicorn main:app --host 127.0.0.1 --port 8001
 cd backend && python manage.py run_lakehouse --cutoff "2026-12-07T15:00:00Z"
 ```
 
+### 6-3. 카메라 프로그램 실행 (Windows)
+
+사진 검사와 실시간 검사에서 USB 카메라로 촬영하려면 카메라를 꽂은 Windows PC에서 프로그램을 켭니다. 설치와 실행 방법: [edge16-03-win/README.md](edge16-03-win/README.md)
+
 ---
 
 ## 7. 상세 산출물 링크 (Documentation and Artifacts)
