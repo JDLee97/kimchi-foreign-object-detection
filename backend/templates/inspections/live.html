@@ -6,14 +6,15 @@
      API-16 GET   /api/devices/ → camera-select: id, display_ref, config_status
      API-17 POST  /api/live-sessions/ ← start-btn (device_id)
      API-18 GET   /api/live-sessions/current/ → session-pill, runtime: session   live-decision, live-count, live-types, live-info: latest_event, latest_ng
-     API-19 POST  /api/live-sessions/{id}/frames/ ← 5초마다 image, captured_at
      API-20 POST  /api/live-sessions/{id}/end/ ← end-btn
      API-21 PATCH /api/live-sessions/{id}/camera-status/ ← 카메라 끊김, reconnect-btn
+     USB 카메라: GET /api/camera/status/ → camera-select, POST /api/camera/requests/ (session_id) ← 10초마다, GET /api/camera/photos/{event_id}/
+     API-19(프레임 전송)는 이 화면에서 쓰지 않음. 사진은 카메라 프로그램이 보냄
      data-api 칸은 API가 없으면 '코드 작성 필요'로 표시됨 (js/api_ready.js) -->
 <div class="live-top">
   <div class="camera">                                             <!-- S04-01 -->
     <span id="camera-lamp" class="lamp"></span>
-    <select id="camera-select" data-api="live" aria-label="카메라 선택"></select>
+    <select id="camera-select" data-api="live" aria-label="카메라 선택"><option>연결된 카메라 없음</option></select>
     <span id="camera-text" class="lamp-text">연결 전</span>
   </div>
   <div class="runtime">실행 시간 <b id="runtime">00:00:00</b><span id="session-pill" class="pill">대기</span></div>   <!-- S04-05 -->
@@ -29,10 +30,10 @@
   <div class="stage live-stage">                                   <!-- S04-02 -->
     <div id="live-banner" class="live-banner"><span id="banner-text">검사 대기</span><small>추론 {{ interval }}초에 1장 (1분 {{ per_minute }}장) · 프레임 1장 = 검사 1건</small></div>
     <div class="video-box">
-      <video id="live-video" data-interval="{{ interval }}" muted playsinline></video>
+      <img id="live-photo" data-interval="{{ interval }}" class="hidden" alt="방금 촬영한 사진">
       <canvas id="live-canvas"></canvas>
-      <span id="last-frame" class="last-frame hidden">마지막 영상</span>
-      <p id="live-guide" data-api="live" class="stage-guide">카메라를 고르고 [시작]을 누르세요</p>
+      <span id="last-frame" class="last-frame hidden">마지막 사진</span>
+      <p id="live-guide" data-api="live" class="stage-guide">카메라가 연결되면 [시작]을 누르세요</p>
     </div>
   </div>
   <section id="live-result" class="result" aria-live="polite">     <!-- S04-03 -->
