@@ -1,0 +1,4 @@
+# Python 3.12에서 확인. gxipy(카메라 SDK)는 pip가 아니라 Galaxy SDK 설치로 들어옴
+numpy==1.26.4
+pillow==13.0.0
+requests==2.34.2
