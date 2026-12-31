@@ -71,6 +71,11 @@ class CameraInspectionTest(APITestCase):
         self.assertEqual(self.upload(rid).status_code, 200)                 # 재전송해도 검사 1건
         self.assertEqual(InspectionJob.objects.count(), 1)
 
+    def test_button_enabled_without_photo(self):
+        html = self.client.get('/inspect/photo/').content.decode()
+        self.assertRegex(html, r'<button id="analyze-btn"[^>]*>')
+        self.assertNotRegex(html, r'<button id="analyze-btn"[^>]*disabled')   # 사진 없이 눌러야 카메라 검사가 시작됨
+
     def test_program_off(self):
         r = self.client.post(REQ)
         self.assertEqual((r.status_code, r.data['error_code']), (503, 'CAMERA_OFFLINE'))

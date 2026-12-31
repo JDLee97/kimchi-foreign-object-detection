@@ -22,9 +22,9 @@ function clearResult() {
 $('image-input').addEventListener('change', () => {
   clearResult(); setMsg('');
   const f = $('image-input').files[0];
-  $('analyze-btn').disabled = true;
+  $('analyze-btn').disabled = !!f;       // 고른 사진이 없으면 카메라 검사라 켜 둠. 잘못된 파일이면 막힘
   $('file-name').textContent = f ? f.name : '선택한 파일 없음';
-  if (!f) { showImage(null); setDecision('', '검사 대기'); setMsg('사진을 선택하세요'); return; }
+  if (!f) { showImage(null); setDecision('', '검사 대기'); setMsg('사진을 고르거나, 바로 [AI 검사 실행]을 누르면 카메라로 검사합니다'); return; }
   if (!['image/jpeg', 'image/png'].includes(f.type) || f.size > 10 * 1024 * 1024) {
     showImage(null); setDecision('', '검사 대기'); setMsg('JPEG·PNG, 10MB 이하만 가능합니다', true); return;
   }
@@ -131,13 +131,13 @@ $('analyze-btn').addEventListener('click', async () => {
 const CAMERA_WAIT_MS = 45000;
 async function cameraInspect() {
   const btn = $('analyze-btn');
-  busy(btn, true, '검사 중…'); clearResult(); setMsg(''); setDecision('', '카메라 사진을 가져오는 중…');
+  busy(btn, true, '검사 중…'); clearResult(); showImage(null); setMsg(''); setDecision('LOADING', '카메라 사진을 가져오는 중…');
   await requestCamera();
   busy(btn, false);
 }
 
 async function requestCamera() {
-  const fail = m => { setDecision('', '검사 전'); setMsg(m || '카메라 검사를 시작하지 못했습니다', true); };
+  const fail = m => { setDecision('', '검사 대기'); setMsg(m || '카메라 검사를 시작하지 못했습니다', true); };
   const r = await apiFetch('/api/camera/requests/', { method: 'POST' });
   if (!r.ok) return fail(r.message);
   const limit = Date.now() + CAMERA_WAIT_MS;
