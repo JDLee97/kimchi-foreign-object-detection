@@ -202,6 +202,24 @@ class RunApiTest(WarehouseMixin, TestCase):
             self.assertError(self.client.post(f'{URL}{running}/retry/'), 409, 'RUN_NOT_FAILED')
             self.assertError(self.client.post(f'{URL}{failed}/retry/'), 409, 'RUN_IN_PROGRESS')
 
+    def test_cleanup_error_still_failed(self):
+        # 파일 정리까지 실패해도 RUNNING으로 남지 않음 (남으면 30분 동안 집계가 막힘)
+        self.event('2026-12-20T01:00:00')
+        blocker = self.root / 'gold' / 'summary'                                     # 폴더 자리에 파일
+        blocker.parent.mkdir(parents=True)
+        blocker.touch()
+        with self.assertLogs('pipeline', 'WARNING') as logs:
+            failed = self.post().data['run_id']
+        self.assertTrue(any('파일 정리 실패' in line for line in logs.output))
+        d = self.detail(failed)
+        self.assertEqual((d['status'], d['error_code'], d['checkpoint']['gold']['status']),
+                         ('FAILED', 'GOLD_FAILED', 'FAILED'))
+        blocker.unlink()
+        rid = self.client.post(f'{URL}{failed}/retry/').data['run_id']
+        run = PipelineRun.objects.get(run_id=rid)
+        self.assertEqual((run.status, run.checkpoint['bronze']['parts']), ('SUCCESS', [run.pk]))
+        self.assertEqual(self.mart()[0], {DAY: (1, 0, 0)})
+
     # ------------------------------------------------------------ 집계 → S06 현황
     def test_dashboard_reads_published_run(self):
         self.event('2026-12-20T01:00:00')

@@ -189,7 +189,10 @@ def _fail(run, stage, exc):
 
 def _delete_files(stage, run_pk):
     for rel in stage_files(stage, run_pk):
-        full_path(rel).unlink(missing_ok=True)
+        try:
+            full_path(rel).unlink(missing_ok=True)
+        except OSError as e:                               # 못 지워도 실행 상태는 저장해야 함
+            log.warning('파일 정리 실패 run=%s file=%s error=%s', run_pk, rel, type(e).__name__)
 
 
 # --------------------------------------------------------------- 재처리 (API-26)
