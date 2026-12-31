@@ -18,8 +18,7 @@ def today_page(request):
 def live_page(request):
     interval = settings.LIVE_FRAME_INTERVAL_SECONDS
     return render(request, 'inspections/live.html',        # S04
-                  {'interval': interval, 'per_minute': 60 // interval,
-                   'camera_interval': settings.LIVE_CAMERA_INTERVAL_SECONDS})
+                  {'interval': interval, 'per_minute': 60 // interval})
 
 
 @ensure_csrf_cookie

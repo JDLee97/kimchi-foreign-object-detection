@@ -114,7 +114,7 @@ class CameraRequestView(CameraView):
             if camera_status(r)['state'] != 'READY':
                 return _error(503, 'CAMERA_NOT_READY', '카메라가 연결되어 있지 않습니다')
             # 두 탭에서 열어도 간격마다 1장만 찍음
-            if not r.set(f'camera:live:{session.pk}', rid, nx=True, ex=max(1, settings.LIVE_CAMERA_INTERVAL_SECONDS - 2)):
+            if not r.set(f'camera:live:{session.pk}', rid, nx=True, ex=max(1, settings.LIVE_FRAME_INTERVAL_SECONDS - 2)):
                 return _error(409, 'CAMERA_BUSY', '이미 촬영 중입니다')
             fields['session_id'] = session.pk
         r.hset(_key(rid), mapping=fields)
