@@ -196,6 +196,8 @@ def _delete_files(stage, run_pk):
 def _inherit(run):
     """원래 실행에서 성공한 단계의 파일을 새 번호로 복사 → 실패한 단계부터 실행"""
     origin = run.retry_of_run
+    if run.cutoff_at != origin.cutoff_at:                  # 새 기준 시각으로 재처리 → Bronze부터
+        return
     keep = []
     for stage in STAGES:
         if origin.checkpoint.get(stage, {}).get('status') != 'SUCCESS':

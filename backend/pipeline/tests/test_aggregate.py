@@ -85,6 +85,15 @@ class AggregateTest(WarehouseMixin, TestCase):
         run = self.run_between(DAY, DAY)
         self.assertEqual((self.mart()[0], run.checkpoint['silver']['excluded']), ({DAY: (2, 0, 0)}, 0))
 
+    def test_rows_after_cutoff_excluded(self):
+        # 더 늦은 기준 시각의 Bronze 파일이 이미 있어도, 이번 기준 시각 뒤에 저장된 결과는 읽지 않음
+        for hours in (5, 3, 1):
+            self.event('2026-12-20T01:00:00', recorded=self.now - timedelta(hours=hours))
+        first = self.run_between(DAY, DAY, self.now - timedelta(hours=4))
+        self.run_between(DAY, DAY)
+        run = self.run_between(DAY, DAY, self.now - timedelta(hours=2))
+        self.assertEqual((run.checkpoint['bronze']['parts'], run.checkpoint['silver']['in']), ([first.pk, run.pk], 2))
+
     def test_other_dates_kept(self):
         for day in ('19', '20', '21'):
             self.event(f'2026-12-{day}T01:00:00')

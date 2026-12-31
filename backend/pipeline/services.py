@@ -40,16 +40,23 @@ def start_run(date_from, date_to):
     now = timezone.now()
     return _create_and_queue(
         scope={'date_from': date_from.isoformat(), 'date_to': date_to.isoformat(), 'source_mode': 'LIVE'},
-        cutoff_at=now - timedelta(seconds=settings.PIPELINE_CUTOFF_DELAY_SECONDS), started_at=now)
+        cutoff_at=_new_cutoff(now), started_at=now)
 
 
 # ------------------------------------------------------------ API-26 재처리
 def retry_run(origin):
-    """원래 실행은 그대로 두고 같은 기간·기준 시각으로 새 실행을 만듦"""
+    """원래 실행은 그대로 두고 같은 기간으로 새 실행을 만듦. 기준 시각도 이어받지만, 그보다 늦은 기준 시각으로
+    성공한 실행이 이미 있으면 게시된 숫자가 옛 시각으로 되돌아가지 않게 새 기준 시각을 씀 (Bronze부터)"""
     if origin.status != RunStatus.FAILED:
         raise PipelineError(409, 'RUN_NOT_FAILED', '실패한 집계만 재처리할 수 있습니다')
-    return _create_and_queue(scope=origin.scope, cutoff_at=origin.cutoff_at, started_at=timezone.now(),
-                             retry_of_run=origin)
+    now = timezone.now()
+    newer = PipelineRun.objects.filter(status=RunStatus.SUCCESS, cutoff_at__gt=origin.cutoff_at).exists()
+    return _create_and_queue(scope=origin.scope, cutoff_at=_new_cutoff(now) if newer else origin.cutoff_at,
+                             started_at=now, retry_of_run=origin)
+
+
+def _new_cutoff(now):
+    return now - timedelta(seconds=settings.PIPELINE_CUTOFF_DELAY_SECONDS)
 
 
 def _create_and_queue(**values):
