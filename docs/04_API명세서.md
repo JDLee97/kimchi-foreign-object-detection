@@ -93,16 +93,16 @@
 | [API-19](#api-19-실시간-프레임-접수) | 실시간 프레임 접수 | `POST` | `/api/live-sessions/{id}/frames/` | FR-O-08, FR-O-09 | S04 | 세션을 시작한 작업자 | 완료 |
 | [API-20](#api-20-실시간-세션-종료) | 실시간 세션 종료 | `POST` | `/api/live-sessions/{id}/end/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 완료 |
 | [API-21](#api-21-카메라-상태-변경재연결) | 카메라 상태 변경·재연결 | `PATCH` | `/api/live-sessions/{id}/camera-status/` | FR-O-07 | S04 | 세션을 시작한 작업자 | 완료 |
-| [API-22](#api-22-현황-조회) | 현황 조회 | `GET` | `/api/dashboard/daily/` | FR-A-03 | S06 | 관리자 | 예정 |
-| [API-23](#api-23-집계-실행) | 집계 실행 | `POST` | `/api/pipeline-runs/` | FR-D-02 | S07 | 관리자 | 예정 |
-| [API-24](#api-24-실행-이력게시-상태-조회) | 실행 이력·게시 상태 조회 | `GET` | `/api/pipeline-runs/` | FR-D-03, FR-D-04 | S07 | 관리자 | 예정 |
-| [API-25](#api-25-실행-상세-조회) | 실행 상세 조회 | `GET` | `/api/pipeline-runs/{run_id}/` | FR-D-03 | S07 | 관리자 | 예정 |
-| [API-26](#api-26-집계-재처리) | 집계 재처리 | `POST` | `/api/pipeline-runs/{run_id}/retry/` | FR-D-04 | S07 | 관리자 | 예정 |
-| [API-27](#api-27-ai-모델-목록-조회) | AI 모델 목록 조회 | `GET` | `/api/models/` | FR-A-04 | S08 | 관리자 | 예정 |
-| [API-28](#api-28-버전별-판정-분포-조회) | 버전별 판정 분포 조회 | `GET` | `/api/models/distribution/` | FR-A-04 | S08 | 관리자 | 예정 |
+| [API-22](#api-22-현황-조회) | 현황 조회 | `GET` | `/api/dashboard/daily/` | FR-A-03 | S06 | 관리자 | 완료 |
+| [API-23](#api-23-집계-실행) | 집계 실행 | `POST` | `/api/pipeline-runs/` | FR-D-02 | S07 | 관리자 | 완료 |
+| [API-24](#api-24-실행-이력게시-상태-조회) | 실행 이력·게시 상태 조회 | `GET` | `/api/pipeline-runs/` | FR-D-03, FR-D-04 | S07 | 관리자 | 완료 |
+| [API-25](#api-25-실행-상세-조회) | 실행 상세 조회 | `GET` | `/api/pipeline-runs/{run_id}/` | FR-D-03 | S07 | 관리자 | 완료 |
+| [API-26](#api-26-집계-재처리) | 집계 재처리 | `POST` | `/api/pipeline-runs/{run_id}/retry/` | FR-D-04 | S07 | 관리자 | 완료 |
+| [API-27](#api-27-ai-모델-목록-조회) | AI 모델 목록 조회 | `GET` | `/api/models/` | FR-A-04 | S08 | 관리자 | 완료 |
+| [API-28](#api-28-버전별-판정-분포-조회) | 버전별 판정 분포 조회 | `GET` | `/api/models/distribution/` | FR-A-04 | S08 | 관리자 | 완료 |
 | [API-29](#api-29-모델-활성화되돌리기) | 모델 활성화·되돌리기 | `POST` | `/api/models/{id}/activate/` | FR-A-05 | S08 | 관리자 | 예정 |
 
-구현은 2026-12-23 `main` 브랜치 기준이며, API-11, 16~21은 `hasol` 브랜치 기준이다. `수정 필요`는 동작하지만 이 문서와 다른 부분이 있는 API이며 각 상세에 변경 내용을 표시한다. `예정` API의 클래스명은 구현 시 달라질 수 있다.
+구현은 2026-12-23 `main` 브랜치 기준이며, API-11, 16~28은 `hasol` 브랜치 기준이다. `수정 필요`는 동작하지만 이 문서와 다른 부분이 있는 API이며 각 상세에 변경 내용을 표시한다. `예정` API의 클래스명은 구현 시 달라질 수 있다.
 
 ---
 
@@ -1382,7 +1382,7 @@ GET /api/dashboard/daily/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `DashboardView.get` | 예정 | A22-200, A22-400, A22-403 |
+| `DashboardView.get` | 완료 | A22-200, A22-400, A22-403 |
 
 ### 4.6 데이터 집계
 
@@ -1452,7 +1452,7 @@ POST /api/pipeline-runs/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `PipelineRunViewSet.create` | 예정 | A23-202, A23-403, A23-409 |
+| `PipelineRunViewSet.create` | 완료 | A23-202, A23-403, A23-409 |
 
 #### API-24 실행 이력·게시 상태 조회
 
@@ -1509,7 +1509,7 @@ GET /api/pipeline-runs/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `PipelineRunViewSet.list` | 예정 | A24-200 |
+| `PipelineRunViewSet.list` | 완료 | A24-200 |
 
 #### API-25 실행 상세 조회
 
@@ -1573,7 +1573,7 @@ GET /api/pipeline-runs/{run_id}/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `PipelineRunViewSet.retrieve` | 예정 | A25-200, A25-404 |
+| `PipelineRunViewSet.retrieve` | 완료 | A25-200, A25-404 |
 
 #### API-26 집계 재처리
 
@@ -1621,7 +1621,7 @@ POST /api/pipeline-runs/{run_id}/retry/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `PipelineRunViewSet.retry` | 예정 | A26-202, A26-409 |
+| `PipelineRunViewSet.retry` | 완료 | A26-202, A26-409 |
 
 ### 4.7 AI 모델 관리
 
@@ -1673,7 +1673,7 @@ GET /api/models/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `AiModelViewSet.list` | 예정 | A27-200, A27-403 |
+| `AiModelViewSet.list` | 완료 | A27-200, A27-403 |
 
 #### API-28 버전별 판정 분포 조회
 
@@ -1732,7 +1732,7 @@ GET /api/models/distribution/
 
 | 구현 위치 | 구현 상태 | 테스트 ID |
 | --- | --- | --- |
-| `AiModelViewSet.distribution` | 예정 | A28-200, A28-400 |
+| `AiModelViewSet.distribution` | 완료 | A28-200, A28-400 |
 
 #### API-29 모델 활성화·되돌리기
 
@@ -1797,3 +1797,4 @@ POST /api/models/{id}/activate/
 | v1.0 | 2026-12-23 | 최초 작성 (설계산출물 시트 확정본 기준) |
 | v1.1 | 2026-12-23 | 구현 현황 갱신: API-01, 06, 07, 08, 09, 10, 12 완료 |
 | v1.2 | 2026-12-23 | 구현 현황 갱신: API-11, 16~21 완료 |
+| v1.3 | 2026-12-31 | 구현 현황 갱신: API-22~28 완료 |
